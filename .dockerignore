@@ -1,0 +1,12 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.vs
+**/.git
+**/artifacts
+**/*.user
+**/.env
+.env
+docs
+README.md

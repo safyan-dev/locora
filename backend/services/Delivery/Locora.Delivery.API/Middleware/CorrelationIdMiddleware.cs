@@ -1,0 +1,29 @@
+using Microsoft.Extensions.Primitives;
+using Serilog.Context;
+
+namespace Locora.Delivery.API.Middleware;
+
+internal sealed class CorrelationIdMiddleware(RequestDelegate next)
+{
+    private const string HeaderName = "X-Correlation-Id";
+
+    private readonly RequestDelegate _next = next;
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        string correlationId = context.Request.Headers.TryGetValue(HeaderName, out StringValues provided)
+            && !string.IsNullOrWhiteSpace(provided)
+                ? provided.ToString()
+                : Guid.NewGuid().ToString();
+
+        context.TraceIdentifier = correlationId;
+        context.Response.Headers[HeaderName] = correlationId;
+
+        using (LogContext.PushProperty("CorrelationId", correlationId))
+        {
+            await _next(context);
+        }
+    }
+}

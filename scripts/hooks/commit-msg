@@ -1,0 +1,71 @@
+#!/bin/sh
+# Enforces Conventional Commits on every commit message.
+# https://www.conventionalcommits.org/en/v1.0.0/
+#
+# Format:  <type>(<scope>): <description>
+# Example: feat(catalog): add product availability endpoint
+
+COMMIT_MSG_FILE="$1"
+COMMIT_MSG="$(cat "$COMMIT_MSG_FILE")"
+
+# Ignore comments, blank lines and merge commits.
+CLEAN_MSG="$(printf '%s\n' "$COMMIT_MSG" | grep -vE '^\s*#' | sed '/^[[:space:]]*$/d')"
+
+if [ -z "$CLEAN_MSG" ]; then
+  echo "ERROR: commit message is empty." >&2
+  exit 1
+fi
+
+FIRST_LINE="$(printf '%s\n' "$CLEAN_MSG" | head -n1)"
+
+# Merge and revert commits are created by git itself.
+case "$FIRST_LINE" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*)
+    exit 0
+    ;;
+esac
+
+PATTERN='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9._/-]+\))?!?: .{1,}$'
+
+if ! printf '%s' "$FIRST_LINE" | grep -qE "$PATTERN"; then
+  cat >&2 <<EOF
+ERROR: commit message does not follow Conventional Commits.
+
+  Your message:
+    $FIRST_LINE
+
+  Expected format:
+    <type>(<optional scope>): <description>
+
+  Allowed types:
+    build      build system or external dependencies
+    chore      maintenance that is not src or test
+    ci         CI configuration and scripts
+    docs       documentation only
+    feat       a new feature
+    fix        a bug fix
+    perf       performance improvement
+    refactor   code change that neither fixes a bug nor adds a feature
+    revert     reverts a previous commit
+    style      formatting, missing semicolons, etc.
+    test       adding or correcting tests
+
+  Examples:
+    feat(catalog): add product availability endpoint
+    fix(identity): reject expired refresh tokens
+    docs(adr): record gateway routing decision
+    chore(deps): bump entity framework core to 10.0.15
+
+  Breaking changes: add ! after the type/scope, e.g. feat(api)!: drop v1 routes
+  Or add a BREAKING CHANGE: footer in the commit body.
+EOF
+  exit 1
+fi
+
+# Enforce a sane subject length.
+if [ "${#FIRST_LINE}" -gt 100 ]; then
+  echo "ERROR: commit subject is ${#FIRST_LINE} characters; keep it at 100 or fewer." >&2
+  exit 1
+fi
+
+exit 0

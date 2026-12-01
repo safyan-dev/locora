@@ -1,0 +1,16 @@
+using FluentValidation;
+using Locora.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Locora.Delivery.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddValidatorsFromAssembly(ApplicationAssemblyMarker.Assembly, includeInternalTypes: true);
+        services.AddSharedKernel();
+
+        return services;
+    }
+}
