@@ -3,6 +3,7 @@ using Locora.Merchant.Application.Features.Stores.Commands.ChangeStoreStatus;
 using Locora.Merchant.Application.Features.Stores.Commands.UpdateStore;
 using Locora.Merchant.Application.Features.Stores.Dtos;
 using Locora.Merchant.Application.Features.Stores.Queries.GetStoreById;
+using Locora.Merchant.Application.Features.Stores.Queries.GetStores;
 using Locora.SharedKernel.Abstractions.CQRS;
 using Locora.SharedKernel.Results;
 using Microsoft.AspNetCore.Authorization;
@@ -23,6 +24,20 @@ public sealed class StoresController(IDispatcher dispatcher) : ControllerBase
         TimeOnly? ClosingTime);
 
     public sealed record ChangeStoreStatusRequest(bool IsOpen);
+
+    [HttpGet]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PagedResult<StoreDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> List(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        Result<PagedResult<StoreDto>> result = await dispatcher.QueryAsync(
+            new GetStoresQuery(page, pageSize),
+            cancellationToken);
+        return result.ToActionResult();
+    }
 
     [HttpGet("{id:guid}", Name = "GetStore")]
     [AllowAnonymous]

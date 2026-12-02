@@ -155,10 +155,29 @@ public abstract class RabbitMqConsumerBase : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_channel is not null)
+        if (_channel is null)
+        {
+            return;
+        }
+
+        // Shutdown order is not guaranteed: the connection manager may already have torn the
+        // channel down. Disposing a dead channel must not throw, or StopHost kills the service.
+        try
         {
             await _channel.CloseAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            // Already closed; nothing to do.
+        }
+
+        try
+        {
             await _channel.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already disposed.
         }
     }
 }

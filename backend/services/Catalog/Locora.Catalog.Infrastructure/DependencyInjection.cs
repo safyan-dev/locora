@@ -31,10 +31,16 @@ public static class DependencyInjection
         services.AddScoped<DbContext>(provider => provider.GetRequiredService<CatalogDbContext>());
 
         services.AddMessagingPublishing(configuration);
+        services.AddMessagingConsuming(configuration);
 
         services.AddScoped<IUnitOfWork, Persistence.UnitOfWork>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+
+        services.AddScoped<IStoreOwnershipValidator, Ownership.StoreOwnershipValidator>();
+
+        services.AddScoped<Messaging.CatalogStoreOwnershipConsumer>();
+        services.AddHostedService<Messaging.CatalogStoreOwnershipWorker>();
 
         return services;
     }

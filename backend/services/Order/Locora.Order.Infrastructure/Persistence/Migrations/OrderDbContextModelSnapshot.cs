@@ -168,6 +168,37 @@ namespace Locora.Order.Infrastructure.Persistence.Migrations
                     b.ToTable("cart_items", (string)null);
                 });
 
+            modelBuilder.Entity("Locora.Order.Domain.Entities.CatalogProduct", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ProductId");
+
+                    b.HasIndex("StoreId");
+
+                    b.ToTable("catalog_products", (string)null);
+                });
+
             modelBuilder.Entity("Locora.Order.Domain.Entities.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -264,26 +295,20 @@ namespace Locora.Order.Infrastructure.Persistence.Migrations
                     b.ToTable("order_items", (string)null);
                 });
 
-            modelBuilder.Entity("Locora.Order.Domain.Entities.ProductAvailability", b =>
+            modelBuilder.Entity("Locora.Order.Domain.Entities.OwnedStore", b =>
                 {
-                    b.Property<Guid>("ProductId")
+                    b.Property<Guid>("StoreId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("IsAvailable")
-                        .HasColumnType("boolean");
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
-                    b.Property<Guid>("StoreId")
-                        .HasColumnType("uuid");
+                    b.HasKey("StoreId");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("ProductId");
-
-                    b.HasIndex("StoreId");
-
-                    b.ToTable("product_availability", (string)null);
+                    b.ToTable("owned_stores", (string)null);
                 });
 
             modelBuilder.Entity("Locora.Order.Domain.Entities.CartItem", b =>

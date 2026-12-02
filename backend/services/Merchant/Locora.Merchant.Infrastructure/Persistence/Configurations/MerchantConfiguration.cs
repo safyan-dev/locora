@@ -19,6 +19,8 @@ internal sealed class MerchantConfiguration : IEntityTypeConfiguration<MerchantE
         builder.Property(merchant => merchant.Name).IsRequired().HasMaxLength(150);
         builder.Property(merchant => merchant.Description).IsRequired().HasMaxLength(1000);
         builder.Property(merchant => merchant.Email).IsRequired().HasMaxLength(256);
+        builder.Property(merchant => merchant.ImageUrl).HasMaxLength(500);
+
         builder.Property(merchant => merchant.PhoneNumber).IsRequired().HasMaxLength(32);
         builder.Property(merchant => merchant.MerchantType).HasConversion<int>().IsRequired();
         builder.Property(merchant => merchant.Status).HasConversion<int>().IsRequired();

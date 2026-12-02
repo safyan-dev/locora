@@ -41,7 +41,15 @@ public abstract class ConsumerHostedService<TConsumer> : BackgroundService
         }
         finally
         {
-            await consumer.DisposeAsync().ConfigureAwait(false);
+            try
+            {
+                await consumer.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "Consumer {Consumer} failed to shut down cleanly", typeof(TConsumer).Name);
+            }
+
             _logger.LogInformation("Consumer {Consumer} stopped", typeof(TConsumer).Name);
         }
     }

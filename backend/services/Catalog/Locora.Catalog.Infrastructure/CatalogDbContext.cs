@@ -16,6 +16,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CatalogDbContext).Assembly);
         modelBuilder.ApplyOutbox();
+        modelBuilder.ApplyInbox();
 
         base.OnModelCreating(modelBuilder);
     }

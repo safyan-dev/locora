@@ -267,3 +267,25 @@ curl -X POST http://localhost:5020/api/identity/dev/token \
 
 OpenAPI documents are at `/swagger` on each service port. The RabbitMQ management UI is at
 http://localhost:15672. PostgreSQL is published on 5434 to avoid a local instance on 5432.
+
+## Development data
+
+The seed tool fills the databases with a realistic development dataset using
+[Bogus](https://github.com/bchavez/Bogus) — merchants across all three types, stores, categories,
+catalogue products and a week of orders in every state, plus couriers and deliveries.
+
+```bash
+cd backend
+dotnet run --project tools/Locora.Seed -c Release -- --reset
+```
+
+`--reset` truncates the seeded tables first, so the command is repeatable. Records are created
+through the domain factories, so the data obeys the same rules as data created through the API.
+The first merchant is owned by the development merchant subject
+`11111111-1111-1111-1111-111111111111`, which is the account to sign in with to see a populated
+dashboard.
+
+The dataset is deliberate rather than random: 10 merchants per category (restaurant, grocery,
+pharmacy), one store each, exactly 10 products per store drawn from a category-appropriate
+catalogue, and 240 orders spread across the last week in every lifecycle state. Products and
+merchants carry a cover image URL suitable for the storefront cards.

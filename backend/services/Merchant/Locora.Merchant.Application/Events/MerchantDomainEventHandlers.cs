@@ -29,6 +29,57 @@ internal sealed class MerchantCreatedDomainEventHandler(
     }
 }
 
+internal sealed class StoreCreatedDomainEventHandler(
+    IOutboxWriter outbox,
+    ICorrelationContext correlation) : IDomainEventHandler<StoreCreatedDomainEvent>
+{
+    public Task HandleAsync(StoreCreatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+
+        outbox.Enqueue(new StoreCreatedIntegrationEvent
+        {
+            EventId = domainEvent.EventId,
+            OccurredAt = domainEvent.OccurredAt,
+            CorrelationId = correlation.CorrelationId,
+            StoreId = domainEvent.StoreId,
+            MerchantId = domainEvent.MerchantId,
+            OwnerId = domainEvent.OwnerId,
+            Name = domainEvent.Name,
+            Address = domainEvent.Address,
+            Latitude = domainEvent.Latitude,
+            Longitude = domainEvent.Longitude,
+        });
+
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class StoreUpdatedDomainEventHandler(
+    IOutboxWriter outbox,
+    ICorrelationContext correlation) : IDomainEventHandler<StoreUpdatedDomainEvent>
+{
+    public Task HandleAsync(StoreUpdatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+
+        outbox.Enqueue(new StoreUpdatedIntegrationEvent
+        {
+            EventId = domainEvent.EventId,
+            OccurredAt = domainEvent.OccurredAt,
+            CorrelationId = correlation.CorrelationId,
+            StoreId = domainEvent.StoreId,
+            MerchantId = domainEvent.MerchantId,
+            Name = domainEvent.Name,
+            Address = domainEvent.Address,
+            Latitude = domainEvent.Latitude,
+            Longitude = domainEvent.Longitude,
+        });
+
+        return Task.CompletedTask;
+    }
+}
+
 internal sealed class StoreActivatedDomainEventHandler(
     IOutboxWriter outbox,
     ICorrelationContext correlation) : IDomainEventHandler<StoreActivatedDomainEvent>

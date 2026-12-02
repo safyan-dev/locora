@@ -70,11 +70,17 @@ public sealed class Store : Locora.SharedKernel.Domain.AggregateRoot
         ArgumentNullException.ThrowIfNull(timeProvider);
         merchant.EnsureCanCreateStore();
 
-        return string.IsNullOrWhiteSpace(name)
-            ? throw new DomainException("store.name_required", "Store name is required.")
-            : string.IsNullOrWhiteSpace(address)
-            ? throw new DomainException("store.address_required", "Store address is required.")
-            : new Store(
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainException("store.name_required", "Store name is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            throw new DomainException("store.address_required", "Store address is required.");
+        }
+
+        Store store = new(
             Guid.NewGuid(),
             merchant.Id,
             name.Trim(),
@@ -84,6 +90,18 @@ public sealed class Store : Locora.SharedKernel.Domain.AggregateRoot
             openingTime,
             closingTime,
             timeProvider.UtcNow);
+
+        store.Raise(new StoreCreatedDomainEvent(
+            store.Id,
+            merchant.Id,
+            merchant.OwnerId,
+            store.Name,
+            store.Address,
+            store.Latitude,
+            store.Longitude,
+            store.CreatedAt));
+
+        return store;
     }
 
     public void Update(
@@ -114,6 +132,15 @@ public sealed class Store : Locora.SharedKernel.Domain.AggregateRoot
         OpeningTime = openingTime;
         ClosingTime = closingTime;
         UpdatedAt = timeProvider.UtcNow;
+
+        Raise(new StoreUpdatedDomainEvent(
+            Id,
+            MerchantId,
+            Name,
+            Address,
+            Latitude,
+            Longitude,
+            UpdatedAt));
     }
 
     public void ChangeStatus(bool isOpen, IDateTimeProvider timeProvider)

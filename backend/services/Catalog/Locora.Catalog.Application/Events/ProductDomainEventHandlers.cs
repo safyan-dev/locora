@@ -23,6 +23,30 @@ internal sealed class ProductCreatedDomainEventHandler(
             StoreId = domainEvent.StoreId,
             CategoryId = domainEvent.CategoryId,
             Name = domainEvent.Name,
+            Price = domainEvent.Price,
+        });
+
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class ProductUpdatedDomainEventHandler(
+    IOutboxWriter outbox,
+    ICorrelationContext correlation) : IDomainEventHandler<ProductUpdatedDomainEvent>
+{
+    public Task HandleAsync(ProductUpdatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+
+        outbox.Enqueue(new ProductUpdatedIntegrationEvent
+        {
+            EventId = domainEvent.EventId,
+            OccurredAt = domainEvent.OccurredAt,
+            CorrelationId = correlation.CorrelationId,
+            ProductId = domainEvent.ProductId,
+            StoreId = domainEvent.StoreId,
+            Name = domainEvent.Name,
+            Price = domainEvent.Price,
         });
 
         return Task.CompletedTask;

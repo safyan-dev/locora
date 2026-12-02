@@ -43,6 +43,9 @@ public static class DependencyInjection
         services.AddHostedService<DeliveryOrderPlacedWorker>();
         services.AddHostedService<DeliveryOrderReadyWorker>();
 
+        services.AddScoped<DeliveryStoreAddressConsumer>();
+        services.AddHostedService<DeliveryStoreAddressWorker>();
+
         return services;
     }
 }

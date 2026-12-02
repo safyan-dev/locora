@@ -12,6 +12,31 @@ public sealed record MerchantCreatedDomainEvent(
     public Guid EventId { get; } = Guid.NewGuid();
 }
 
+public sealed record StoreCreatedDomainEvent(
+    Guid StoreId,
+    Guid MerchantId,
+    string OwnerId,
+    string Name,
+    string Address,
+    double? Latitude,
+    double? Longitude,
+    DateTimeOffset OccurredAt) : IDomainEvent
+{
+    public Guid EventId { get; } = Guid.NewGuid();
+}
+
+public sealed record StoreUpdatedDomainEvent(
+    Guid StoreId,
+    Guid MerchantId,
+    string Name,
+    string Address,
+    double? Latitude,
+    double? Longitude,
+    DateTimeOffset OccurredAt) : IDomainEvent
+{
+    public Guid EventId { get; } = Guid.NewGuid();
+}
+
 public sealed record StoreActivatedDomainEvent(
     Guid StoreId,
     Guid MerchantId,

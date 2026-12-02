@@ -36,8 +36,15 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<ICartRepository, CartRepository>();
 
-        services.AddScoped<Messaging.OrderProductAvailabilityConsumer>();
-        services.AddHostedService<Messaging.OrderProductAvailabilityWorker>();
+        services.AddScoped<IProductCatalog, Products.ProductCatalog>();
+        services.AddScoped<IStoreOwnershipValidator, Ownership.StoreOwnershipValidator>();
+        services.AddScoped<IDeliveryFeePolicy, Pricing.ConfiguredDeliveryFeePolicy>();
+
+        services.AddScoped<Messaging.OrderCatalogProductConsumer>();
+        services.AddHostedService<Messaging.OrderCatalogProductWorker>();
+
+        services.AddScoped<Messaging.OrderStoreOwnershipConsumer>();
+        services.AddHostedService<Messaging.OrderStoreOwnershipWorker>();
 
         services.AddScoped<Messaging.LoggingExternalIntegrationAdapter>();
         services.AddScoped<Messaging.ExternalIntegrationConsumer>();

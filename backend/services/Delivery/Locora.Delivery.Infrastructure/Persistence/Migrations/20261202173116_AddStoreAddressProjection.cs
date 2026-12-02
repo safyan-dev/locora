@@ -3,39 +3,36 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Locora.Order.Infrastructure.Persistence.Migrations
+namespace Locora.Delivery.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class AddAvailabilityProjection : Migration
+    public partial class AddStoreAddressProjection : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "product_availability",
+                name: "store_addresses",
                 columns: table => new
                 {
-                    ProductId = table.Column<Guid>(type: "uuid", nullable: false),
                     StoreId = table.Column<Guid>(type: "uuid", nullable: false),
-                    IsAvailable = table.Column<bool>(type: "boolean", nullable: false),
+                    Name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    Address = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    Latitude = table.Column<double>(type: "double precision", nullable: true),
+                    Longitude = table.Column<double>(type: "double precision", nullable: true),
                     UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_product_availability", x => x.ProductId);
+                    table.PrimaryKey("PK_store_addresses", x => x.StoreId);
                 });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_product_availability_StoreId",
-                table: "product_availability",
-                column: "StoreId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "product_availability");
+                name: "store_addresses");
         }
     }
 }

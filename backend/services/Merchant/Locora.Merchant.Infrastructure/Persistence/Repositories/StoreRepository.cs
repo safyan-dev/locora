@@ -18,5 +18,24 @@ public sealed class StoreRepository(MerchantDbContext dbContext) : IStoreReposit
             .OrderBy(store => store.Name)
             .ToListAsync(cancellationToken);
 
+    public async Task<(IReadOnlyList<Store> Items, int TotalCount)> GetPagedAsync(
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        IOrderedQueryable<Store> query = dbContext.Stores
+            .AsNoTracking()
+            .OrderBy(store => store.Name);
+
+        int total = await query.CountAsync(cancellationToken);
+
+        List<Store> items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, total);
+    }
+
     public void Add(Store store) => dbContext.Stores.Add(store);
 }

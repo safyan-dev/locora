@@ -13,7 +13,7 @@ using OrderEntity = Locora.Order.Domain.Entities.Order;
 
 namespace Locora.Order.Application.Features.Orders.Commands.PlaceOrder;
 
-public sealed record PlaceOrderCommand(string DeliveryAddress, string? CustomerNotes, decimal DeliveryFee)
+public sealed record PlaceOrderCommand(string DeliveryAddress, string? CustomerNotes)
     : ICommand<OrderDto>;
 
 public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCommand>
@@ -22,7 +22,6 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
     {
         RuleFor(x => x.DeliveryAddress).NotEmpty().MaximumLength(300);
         RuleFor(x => x.CustomerNotes).MaximumLength(1000);
-        RuleFor(x => x.DeliveryFee).GreaterThanOrEqualTo(0);
     }
 }
 
@@ -30,6 +29,7 @@ public sealed class PlaceOrderCommandHandler(
     ICartRepository carts,
     IOrderRepository orders,
     IProductCatalog productCatalog,
+    IDeliveryFeePolicy deliveryFees,
     IOrderNumberGenerator orderNumbers,
     ICurrentUser currentUser,
     IDateTimeProvider timeProvider,
@@ -73,7 +73,7 @@ public sealed class PlaceOrderCommandHandler(
             orderNumbers.Next(),
             command.DeliveryAddress,
             command.CustomerNotes,
-            command.DeliveryFee,
+            deliveryFees.GetFee(),
             lines,
             timeProvider);
 

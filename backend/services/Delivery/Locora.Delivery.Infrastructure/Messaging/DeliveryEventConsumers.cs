@@ -2,7 +2,9 @@ using Locora.BuildingBlocks.Contracts;
 using Locora.BuildingBlocks.Contracts.Order;
 using Locora.BuildingBlocks.Messaging.RabbitMQ;
 using Locora.Delivery.Application.Abstractions;
+using Locora.Delivery.Domain.Entities;
 using Locora.SharedKernel.Abstractions.Time;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using DeliveryEntity = Locora.Delivery.Domain.Entities.Delivery;
@@ -28,6 +30,7 @@ internal sealed class DeliveryOrderPlacedConsumer(
         var placed = (OrderPlacedIntegrationEvent)integrationEvent;
 
         IDeliveryRepository deliveries = Services.GetRequiredService<IDeliveryRepository>();
+        DeliveryDbContext dbContext = Services.GetRequiredService<DeliveryDbContext>();
         IDateTimeProvider clock = Services.GetRequiredService<IDateTimeProvider>();
 
         if (await deliveries.ExistsForOrderAsync(placed.OrderId, cancellationToken))
@@ -35,11 +38,17 @@ internal sealed class DeliveryOrderPlacedConsumer(
             return;
         }
 
-        // Order does not carry the store's street address; keep a store reference until the
-        // Merchant lookup is available (documented limitation).
+        // The pickup address comes from the local store-address projection fed by merchant
+        // events. Stores created before that projection existed (or whose events have not
+        // landed yet) keep a store reference as a placeholder.
+        string? storeAddress = await dbContext.Set<StoreAddress>()
+            .Where(store => store.StoreId == placed.StoreId)
+            .Select(store => store.Address)
+            .FirstOrDefaultAsync(cancellationToken);
+
         var delivery = DeliveryEntity.Create(
             placed.OrderId,
-            $"store:{placed.StoreId}",
+            string.IsNullOrWhiteSpace(storeAddress) ? $"store:{placed.StoreId}" : storeAddress,
             placed.DeliveryAddress,
             clock);
 

@@ -60,7 +60,16 @@ public sealed class Cart
             throw new DomainException("cart.quantity_invalid", "Quantity must be greater than zero.");
         }
 
-        EnsureSingleStore(productStoreId);
+        if (_items.Count == 0)
+        {
+            // An emptied cart belongs to no store; adopt the incoming product's store rather
+            // than blocking it with a stale store reference from previously removed items.
+            StoreId = productStoreId;
+        }
+        else
+        {
+            EnsureSingleStore(productStoreId);
+        }
 
         CartItem? existing = _items.FirstOrDefault(item => item.ProductId == productId);
 

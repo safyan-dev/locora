@@ -74,7 +74,7 @@ public sealed class Product : Locora.SharedKernel.Domain.AggregateRoot
             Guid.NewGuid(), storeId, categoryId, name.Trim(), description.Trim(), price, imageUrl, timeProvider.UtcNow);
 
         product.Raise(new ProductCreatedDomainEvent(
-            product.Id, product.StoreId, product.CategoryId, product.Name, product.CreatedAt));
+            product.Id, product.StoreId, product.CategoryId, product.Name, product.Price, product.CreatedAt));
 
         return product;
     }
@@ -89,6 +89,8 @@ public sealed class Product : Locora.SharedKernel.Domain.AggregateRoot
         Price = price;
         ImageUrl = imageUrl;
         UpdatedAt = timeProvider.UtcNow;
+
+        Raise(new ProductUpdatedDomainEvent(Id, StoreId, Name, Price, UpdatedAt));
     }
 
     public void ChangeAvailability(bool isAvailable, IDateTimeProvider timeProvider)

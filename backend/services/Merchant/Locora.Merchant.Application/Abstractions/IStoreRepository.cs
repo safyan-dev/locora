@@ -8,5 +8,10 @@ public interface IStoreRepository
 
     Task<IReadOnlyList<Store>> GetByMerchantIdAsync(Guid merchantId, CancellationToken cancellationToken = default);
 
+    Task<(IReadOnlyList<Store> Items, int TotalCount)> GetPagedAsync(
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
     void Add(Store store);
 }

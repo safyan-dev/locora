@@ -1,6 +1,4 @@
 using FluentValidation;
-using Locora.Catalog.Application.Abstractions;
-using Locora.Catalog.Application.Ownership;
 using Locora.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,10 +12,8 @@ public static class DependencyInjection
         services.AddCommandAndQueryHandlers(ApplicationAssemblyMarker.Assembly);
         services.AddDomainEventHandlers(ApplicationAssemblyMarker.Assembly);
 
-        // Store ownership lives in the Merchant service. Until cross-service lookup exists,
-        // this configuration-backed implementation answers ownership checks.
-        services.AddScoped<IStoreOwnershipValidator, ConfiguredStoreOwnershipValidator>();
-
+        // The concrete validator lives in Infrastructure: it reads the local store
+        // projection with configuration as fallback.
         services.AddSharedKernel();
 
         return services;

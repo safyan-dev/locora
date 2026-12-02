@@ -128,3 +128,15 @@ dotnet_diagnostic.IDE0161.severity = none
 dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.IDE0022.severity = none
 generated_code = true
+
+# The development seeder is a throwaway utility, not production service code: its style
+# rules would otherwise block the build for no benefit.
+[**/tools/Locora.Seed/*.cs]
+dotnet_diagnostic.IDE1006.severity = none
+dotnet_diagnostic.IDE0007.severity = none
+dotnet_diagnostic.IDE0008.severity = none
+dotnet_diagnostic.IDE0210.severity = none
+dotnet_diagnostic.IDE0072.severity = none
+dotnet_diagnostic.IDE0010.severity = none
+dotnet_diagnostic.IDE0058.severity = none
+dotnet_diagnostic.CA1062.severity = none

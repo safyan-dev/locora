@@ -1,7 +1,6 @@
 using FluentValidation;
 using Locora.Order.Application.Abstractions;
 using Locora.Order.Application.Orders;
-using Locora.Order.Application.Products;
 using Locora.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,8 +14,8 @@ public static class DependencyInjection
         services.AddCommandAndQueryHandlers(ApplicationAssemblyMarker.Assembly);
         services.AddDomainEventHandlers(ApplicationAssemblyMarker.Assembly);
 
-        services.AddScoped<IProductCatalog, ConfiguredProductCatalog>();
-        services.AddScoped<IStoreOwnershipValidator, Ownership.ConfiguredStoreOwnershipValidator>();
+        // IProductCatalog and IStoreOwnershipValidator resolve to the Infrastructure
+        // implementations backed by local projections.
         services.AddScoped<IOrderNumberGenerator, SequentialOrderNumberGenerator>();
 
         services.AddSharedKernel();

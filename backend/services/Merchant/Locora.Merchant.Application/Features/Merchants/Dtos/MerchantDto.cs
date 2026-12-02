@@ -11,6 +11,7 @@ public sealed record MerchantDto(
     MerchantType MerchantType,
     string Email,
     string PhoneNumber,
+    string? ImageUrl,
     MerchantStatus Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt)
@@ -27,6 +28,7 @@ public sealed record MerchantDto(
             merchant.MerchantType,
             merchant.Email,
             merchant.PhoneNumber,
+            merchant.ImageUrl,
             merchant.Status,
             merchant.CreatedAt,
             merchant.UpdatedAt);

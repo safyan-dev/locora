@@ -17,7 +17,8 @@ public sealed record UpdateMerchantCommand(
     string Description,
     MerchantType MerchantType,
     string Email,
-    string PhoneNumber) : ICommand<MerchantDto>;
+    string PhoneNumber,
+    string? ImageUrl) : ICommand<MerchantDto>;
 
 public sealed class UpdateMerchantCommandValidator : AbstractValidator<UpdateMerchantCommand>
 {
@@ -29,6 +30,7 @@ public sealed class UpdateMerchantCommandValidator : AbstractValidator<UpdateMer
         RuleFor(x => x.MerchantType).IsInEnum();
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
         RuleFor(x => x.PhoneNumber).NotEmpty().MaximumLength(32);
+        RuleFor(x => x.ImageUrl).MaximumLength(500);
     }
 }
 
@@ -57,6 +59,8 @@ public sealed class UpdateMerchantCommandHandler(
             command.Email,
             command.PhoneNumber,
             timeProvider);
+
+        merchant.SetImageUrl(command.ImageUrl);
 
         return MerchantDto.FromDomain(merchant);
     }

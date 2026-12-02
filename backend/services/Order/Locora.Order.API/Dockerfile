@@ -3,7 +3,7 @@ WORKDIR /src
 
 COPY backend/Directory.Build.props backend/Directory.Packages.props backend/global.json backend/
 COPY .editorconfig ./
-COPY backend/shared/Locora.SharedKernel/ backend/shared/Locora.SharedKernel/
+COPY backend/shared/ backend/shared/
 COPY backend/services/Order/ backend/services/Order/
 
 RUN dotnet restore backend/services/Order/Locora.Order.API/Locora.Order.API.csproj

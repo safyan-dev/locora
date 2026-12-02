@@ -15,7 +15,6 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options) : D
 
     public DbSet<CartItem> CartItems => Set<CartItem>();
 
-    public DbSet<ProductAvailability> ProductAvailabilities => Set<ProductAvailability>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

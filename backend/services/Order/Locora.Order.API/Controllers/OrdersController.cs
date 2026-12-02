@@ -16,7 +16,7 @@ namespace Locora.Order.API.Controllers;
 [Route("api")]
 public sealed class OrdersController(IDispatcher dispatcher) : ControllerBase
 {
-    public sealed record PlaceOrderRequest(string DeliveryAddress, string? CustomerNotes, decimal DeliveryFee);
+    public sealed record PlaceOrderRequest(string DeliveryAddress, string? CustomerNotes);
 
     [HttpPost("orders")]
     [Authorize(Policy = AuthenticationExtensions.CustomerPolicy)]
@@ -28,7 +28,7 @@ public sealed class OrdersController(IDispatcher dispatcher) : ControllerBase
         ArgumentNullException.ThrowIfNull(request);
 
         Result<OrderDto> result = await dispatcher.SendAsync(
-            new PlaceOrderCommand(request.DeliveryAddress, request.CustomerNotes, request.DeliveryFee),
+            new PlaceOrderCommand(request.DeliveryAddress, request.CustomerNotes),
             cancellationToken);
 
         return result.ToActionResult();

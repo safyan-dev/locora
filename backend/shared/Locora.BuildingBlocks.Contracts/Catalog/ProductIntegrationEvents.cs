@@ -11,6 +11,21 @@ public sealed record ProductCreatedIntegrationEvent : IntegrationEvent
     public Guid CategoryId { get; init; }
 
     public string Name { get; init; } = string.Empty;
+
+    public decimal Price { get; init; }
+}
+
+public sealed record ProductUpdatedIntegrationEvent : IntegrationEvent
+{
+    public override string EventType => MessagingTopology.RoutingKeys.ProductUpdated;
+
+    public Guid ProductId { get; init; }
+
+    public Guid StoreId { get; init; }
+
+    public string Name { get; init; } = string.Empty;
+
+    public decimal Price { get; init; }
 }
 
 public sealed record ProductAvailabilityChangedIntegrationEvent : IntegrationEvent

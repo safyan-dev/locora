@@ -7,6 +7,17 @@ public sealed record ProductCreatedDomainEvent(
     Guid StoreId,
     Guid CategoryId,
     string Name,
+    decimal Price,
+    DateTimeOffset OccurredAt) : IDomainEvent
+{
+    public Guid EventId { get; } = Guid.NewGuid();
+}
+
+public sealed record ProductUpdatedDomainEvent(
+    Guid ProductId,
+    Guid StoreId,
+    string Name,
+    decimal Price,
     DateTimeOffset OccurredAt) : IDomainEvent
 {
     public Guid EventId { get; } = Guid.NewGuid();

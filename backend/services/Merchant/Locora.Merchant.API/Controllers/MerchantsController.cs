@@ -25,14 +25,16 @@ public sealed class MerchantsController(IDispatcher dispatcher) : ControllerBase
         string Description,
         MerchantType MerchantType,
         string Email,
-        string PhoneNumber);
+        string PhoneNumber,
+        string? ImageUrl);
 
     public sealed record UpdateMerchantRequest(
         string Name,
         string Description,
         MerchantType MerchantType,
         string Email,
-        string PhoneNumber);
+        string PhoneNumber,
+        string? ImageUrl);
 
     [HttpPost]
     [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
@@ -49,7 +51,8 @@ public sealed class MerchantsController(IDispatcher dispatcher) : ControllerBase
                 request.Description,
                 request.MerchantType,
                 request.Email,
-                request.PhoneNumber),
+                request.PhoneNumber,
+                request.ImageUrl),
             cancellationToken);
 
         return result.IsFailure ? result.ToActionResult() : CreatedAtRoute("GetMerchant", new { id = result.Value.Id }, result.Value);
@@ -102,7 +105,8 @@ public sealed class MerchantsController(IDispatcher dispatcher) : ControllerBase
                 request.Description,
                 request.MerchantType,
                 request.Email,
-                request.PhoneNumber),
+                request.PhoneNumber,
+                request.ImageUrl),
             cancellationToken);
 
         return result.ToActionResult();

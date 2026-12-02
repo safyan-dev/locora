@@ -13,8 +13,11 @@ public static class MessagingTopology
     public static class RoutingKeys
     {
         public const string MerchantCreated = "merchant.created";
+        public const string StoreCreated = "merchant.store-created";
+        public const string StoreUpdated = "merchant.store-updated";
         public const string StoreActivated = "store.activated";
         public const string ProductCreated = "catalog.product-created";
+        public const string ProductUpdated = "catalog.product-updated";
         public const string ProductAvailabilityChanged = "catalog.product-availability-changed";
         public const string OrderPlaced = "order.placed";
         public const string OrderConfirmed = "order.confirmed";
@@ -30,7 +33,11 @@ public static class MessagingTopology
     {
         public const string DeliveryOrderPlaced = "delivery.order-placed";
         public const string DeliveryOrderReady = "delivery.order-ready";
+        public const string DeliveryStoreAddresses = "delivery.store-addresses";
         public const string OrderCatalogAvailability = "order.catalog-availability";
+        public const string OrderCatalogProducts = "order.catalog-products";
+        public const string OrderStoreOwnership = "order.store-ownership";
+        public const string CatalogStoreOwnership = "catalog.store-ownership";
         public const string ExternalIntegrations = "external.integrations";
     }
 }

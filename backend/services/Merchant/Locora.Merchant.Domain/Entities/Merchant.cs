@@ -47,6 +47,9 @@ public sealed class Merchant : Locora.SharedKernel.Domain.AggregateRoot
 
     public string PhoneNumber { get; private set; } = string.Empty;
 
+    /// <summary>Optional storefront cover image.</summary>
+    public string? ImageUrl { get; private set; }
+
     public MerchantStatus Status { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -131,6 +134,12 @@ public sealed class Merchant : Locora.SharedKernel.Domain.AggregateRoot
     {
         Status = MerchantStatus.Suspended;
         UpdatedAt = timeProvider.UtcNow;
+    }
+
+    /// <summary>Sets the storefront cover. Kept out of Create so the API contract stays stable.</summary>
+    public void SetImageUrl(string? imageUrl)
+    {
+        ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
     }
 
     public void EnsureOwnedBy(string? userId)

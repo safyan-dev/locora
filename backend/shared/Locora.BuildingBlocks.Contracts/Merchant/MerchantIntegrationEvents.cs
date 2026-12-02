@@ -13,6 +13,42 @@ public sealed record MerchantCreatedIntegrationEvent : IntegrationEvent
     public int MerchantType { get; init; }
 }
 
+public sealed record StoreCreatedIntegrationEvent : IntegrationEvent
+{
+    public override string EventType => MessagingTopology.RoutingKeys.StoreCreated;
+
+    public Guid StoreId { get; init; }
+
+    public Guid MerchantId { get; init; }
+
+    public string OwnerId { get; init; } = string.Empty;
+
+    public string Name { get; init; } = string.Empty;
+
+    public string Address { get; init; } = string.Empty;
+
+    public double? Latitude { get; init; }
+
+    public double? Longitude { get; init; }
+}
+
+public sealed record StoreUpdatedIntegrationEvent : IntegrationEvent
+{
+    public override string EventType => MessagingTopology.RoutingKeys.StoreUpdated;
+
+    public Guid StoreId { get; init; }
+
+    public Guid MerchantId { get; init; }
+
+    public string Name { get; init; } = string.Empty;
+
+    public string Address { get; init; } = string.Empty;
+
+    public double? Latitude { get; init; }
+
+    public double? Longitude { get; init; }
+}
+
 public sealed record StoreActivatedIntegrationEvent : IntegrationEvent
 {
     public override string EventType => MessagingTopology.RoutingKeys.StoreActivated;

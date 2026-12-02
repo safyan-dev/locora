@@ -47,6 +47,11 @@ public sealed class AddToCartCommandHandler(
 
         CartEntity? cart = await carts.GetByCustomerIdAsync(customerId, cancellationToken);
 
+        // Capture what was already persisted before the mutation; anything else is a new row.
+        HashSet<Guid> existingItemIds = cart is null
+            ? []
+            : [.. cart.Items.Select(item => item.Id)];
+
         if (cart is null)
         {
             cart = CartEntity.Create(customerId, product.StoreId, timeProvider);
@@ -60,6 +65,9 @@ public sealed class AddToCartCommandHandler(
             command.Quantity,
             product.StoreId,
             timeProvider);
+
+        // The cart is tracked, so the item just appended needs to be registered as new.
+        carts.TrackNewItems(cart, existingItemIds);
 
         return CartDto.FromDomain(cart);
     }

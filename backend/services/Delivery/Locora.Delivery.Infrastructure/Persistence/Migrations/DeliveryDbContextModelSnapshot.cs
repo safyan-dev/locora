@@ -221,6 +221,36 @@ namespace Locora.Delivery.Infrastructure.Persistence.Migrations
                     b.ToTable("delivery_status_history", (string)null);
                 });
 
+            modelBuilder.Entity("Locora.Delivery.Domain.Entities.StoreAddress", b =>
+                {
+                    b.Property<Guid>("StoreId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("StoreId");
+
+                    b.ToTable("store_addresses", (string)null);
+                });
+
             modelBuilder.Entity("Locora.Delivery.Domain.Entities.Delivery", b =>
                 {
                     b.HasOne("Locora.Delivery.Domain.Entities.Courier", null)
