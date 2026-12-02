@@ -23,6 +23,10 @@ internal static class AuthenticationExtensions
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
+                // Keep claim names as issued ('sub', 'role') instead of the legacy
+                // XML-schema URIs, so policies and ICurrentUser read them directly.
+                options.MapInboundClaims = false;
+
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,

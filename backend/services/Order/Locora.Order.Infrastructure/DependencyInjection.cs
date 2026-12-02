@@ -1,3 +1,7 @@
+
+using Locora.BuildingBlocks.Messaging;
+using Locora.Order.Application.Abstractions;
+using Locora.Order.Infrastructure.Persistence.Repositories;
 using Locora.SharedKernel.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,11 +18,30 @@ public static class DependencyInjection
         string connectionString = configuration.GetConnectionString("OrderDb")
             ?? throw new InvalidOperationException("Connection string 'OrderDb' is not configured.");
 
-        services.AddDbContext<OrderDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(OrderDbContext).Assembly.FullName)));
+        services.AddScoped<BuildingBlocks.Messaging.DomainEvents.DomainEventSaveInterceptor>();
 
+        services.AddDbContext<OrderDbContext>((serviceProvider, options) =>
+        {
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsAssembly(typeof(OrderDbContext).Assembly.FullName));
+
+            // Drains domain events into the outbox inside the same transaction.
+            options.AddInterceptors(serviceProvider.GetRequiredService<BuildingBlocks.Messaging.DomainEvents.DomainEventSaveInterceptor>());
+        });
+
+        services.AddScoped<DbContext>(provider => provider.GetRequiredService<OrderDbContext>());
         services.AddScoped<IUnitOfWork, Persistence.UnitOfWork>();
+        services.AddMessagingConsuming(configuration);
+
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<ICartRepository, CartRepository>();
+
+        services.AddScoped<Messaging.OrderProductAvailabilityConsumer>();
+        services.AddHostedService<Messaging.OrderProductAvailabilityWorker>();
+
+        services.AddScoped<Messaging.LoggingExternalIntegrationAdapter>();
+        services.AddScoped<Messaging.ExternalIntegrationConsumer>();
+        services.AddHostedService<Messaging.ExternalIntegrationWorker>();
 
         return services;
     }

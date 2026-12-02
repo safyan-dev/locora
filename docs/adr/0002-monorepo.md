@@ -11,8 +11,8 @@ development.
 
 ## Decision
 
-One Git repository containing `backend/`, `frontend/`, `infrastructure/` and `docs/`, with a
-single solution file at `backend/Locora.sln`.
+One Git repository containing `backend/` (including `backend/infrastructure/` and the
+`frontend/` pnpm workspace) with a single solution file at `backend/Locora.sln`.
 
 Services remain **logically independent** even though they are physically co-located: each has
 its own project set, database, configuration and Dockerfile, and could be lifted into its own

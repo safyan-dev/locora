@@ -1,12 +1,13 @@
 using Locora.Order.API.Extensions;
 using Locora.Order.API.Middleware;
+using Locora.BuildingBlocks.Messaging;
 using Locora.Order.Application;
 using Locora.Order.Infrastructure;
 using Serilog;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.AddLocoraLogging("order");
+builder.AddLocoraLogging("orders");
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
@@ -14,6 +15,8 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddLocoraSecurity(builder.Configuration);
+builder.Services.AddMessagingPublishing(builder.Configuration);
 
 builder.Services.AddLocoraHealthChecks(builder.Configuration);
 builder.Services.AddLocoraObservability(builder.Configuration);
@@ -38,3 +41,11 @@ app.MapControllers();
 app.MapLocoraHealthChecks();
 
 app.Run();
+
+namespace Locora.Order.API
+{
+    /// <summary>Entry-point marker for integration testing.</summary>
+    public sealed class OrderApiMarker
+    {
+    }
+}

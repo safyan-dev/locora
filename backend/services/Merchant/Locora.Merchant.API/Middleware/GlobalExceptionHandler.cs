@@ -23,7 +23,7 @@ internal sealed class GlobalExceptionHandler(
         {
             ApplicationExceptionBase applicationException => BuildProblemDetails(
                 httpContext,
-                StatusCodes.Status400BadRequest,
+                StatusCodeFor(applicationException.Error.Type),
                 applicationException.Error.Code,
                 applicationException.Message),
             ValidationException validationException => BuildValidationProblemDetails(httpContext, validationException),
@@ -79,4 +79,15 @@ internal sealed class GlobalExceptionHandler(
             Instance = httpContext.Request.Path,
         };
     }
+
+    private static int StatusCodeFor(SharedKernel.Results.ErrorType type) => type switch
+    {
+        SharedKernel.Results.ErrorType.Validation => StatusCodes.Status400BadRequest,
+        SharedKernel.Results.ErrorType.NotFound => StatusCodes.Status404NotFound,
+        SharedKernel.Results.ErrorType.Conflict => StatusCodes.Status409Conflict,
+        SharedKernel.Results.ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
+        SharedKernel.Results.ErrorType.Forbidden => StatusCodes.Status403Forbidden,
+        SharedKernel.Results.ErrorType.Failure => StatusCodes.Status400BadRequest,
+        _ => StatusCodes.Status400BadRequest,
+    };
 }

@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Locora.Merchant.Domain\Locora.Merchant.Domain.csproj" />
     <ProjectReference Include="..\..\..\shared\Locora.SharedKernel\Locora.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\shared\Locora.BuildingBlocks.Contracts\Locora.BuildingBlocks.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\shared\Locora.BuildingBlocks.Messaging\Locora.BuildingBlocks.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>

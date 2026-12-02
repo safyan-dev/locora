@@ -115,3 +115,16 @@ dotnet_diagnostic.CA2000.severity = warning   # dispose objects before losing sc
 
 [*.{ts,tsx,js,jsx}]
 indent_size = 2
+
+# ASP.NET controllers conventionally omit the Async suffix on action methods.
+[**/Controllers/*.cs]
+dotnet_diagnostic.IDE1006.severity = none
+
+# EF Core generated migrations are tool output, not authored code.
+[**/Migrations/*.cs]
+dotnet_diagnostic.CA1062.severity = none
+dotnet_diagnostic.IDE0005.severity = none
+dotnet_diagnostic.IDE0161.severity = none
+dotnet_diagnostic.IDE1006.severity = none
+dotnet_diagnostic.IDE0022.severity = none
+generated_code = true

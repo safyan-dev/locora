@@ -1,4 +1,6 @@
+using System.Reflection;
 using Locora.SharedKernel.Abstractions.CQRS;
+using Locora.SharedKernel.Abstractions.Persistence;
 using Locora.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -6,26 +8,44 @@ namespace Locora.SharedKernel.CQRS;
 
 public sealed class Dispatcher(IServiceProvider serviceProvider) : IDispatcher
 {
-    public Task<Result> SendAsync(ICommand command, CancellationToken cancellationToken = default)
+    public async Task<Result> SendAsync(ICommand command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        Type handlerType = typeof(ICommandHandler<>).MakeGenericType(command.GetType());
-        var handler = (ICommandHandler<ICommand>)serviceProvider.GetRequiredService(handlerType);
+        Type commandType = command.GetType();
+        object handler = serviceProvider.GetRequiredService(
+            typeof(ICommandHandler<>).MakeGenericType(commandType));
 
-        return handler.HandleAsync(command, cancellationToken);
+        MethodInfo invoker = typeof(Dispatcher)
+            .GetMethod(nameof(InvokeCommand), BindingFlags.NonPublic | BindingFlags.Static)!
+            .MakeGenericMethod(commandType);
+
+        Result result = await ((Task<Result>)invoker.Invoke(null, [handler, command, cancellationToken])!)
+            .ConfigureAwait(false);
+
+        return await CommitAsync(result, cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<Result<TResult>> SendAsync<TResult>(
+    public async Task<Result<TResult>> SendAsync<TResult>(
         ICommand<TResult> command,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        Type handlerType = typeof(ICommandHandler<,>).MakeGenericType(command.GetType(), typeof(TResult));
-        var handler = (ICommandHandler<ICommand<TResult>, TResult>)serviceProvider.GetRequiredService(handlerType);
+        Type commandType = command.GetType();
+        object handler = serviceProvider.GetRequiredService(
+            typeof(ICommandHandler<,>).MakeGenericType(commandType, typeof(TResult)));
 
-        return handler.HandleAsync(command, cancellationToken);
+        MethodInfo invoker = typeof(Dispatcher)
+            .GetMethod(nameof(InvokeCommandWithResult), BindingFlags.NonPublic | BindingFlags.Static)!
+            .MakeGenericMethod(commandType, typeof(TResult));
+
+        Result<TResult> result = await ((Task<Result<TResult>>)invoker.Invoke(null, [handler, command, cancellationToken])!)
+            .ConfigureAwait(false);
+
+        await CommitAsync(result, cancellationToken).ConfigureAwait(false);
+
+        return result;
     }
 
     public Task<Result<TResult>> QueryAsync<TResult>(
@@ -34,9 +54,49 @@ public sealed class Dispatcher(IServiceProvider serviceProvider) : IDispatcher
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        Type handlerType = typeof(IQueryHandler<,>).MakeGenericType(query.GetType(), typeof(TResult));
-        var handler = (IQueryHandler<IQuery<TResult>, TResult>)serviceProvider.GetRequiredService(handlerType);
+        Type queryType = query.GetType();
+        object handler = serviceProvider.GetRequiredService(
+            typeof(IQueryHandler<,>).MakeGenericType(queryType, typeof(TResult)));
 
-        return handler.HandleAsync(query, cancellationToken);
+        MethodInfo invoker = typeof(Dispatcher)
+            .GetMethod(nameof(InvokeQuery), BindingFlags.NonPublic | BindingFlags.Static)!
+            .MakeGenericMethod(queryType, typeof(TResult));
+
+        return (Task<Result<TResult>>)invoker.Invoke(null, [handler, query, cancellationToken])!;
     }
+
+    private async Task<Result> CommitAsync(Result result, CancellationToken cancellationToken)
+    {
+        if (result.IsFailure)
+        {
+            return result;
+        }
+
+        IUnitOfWork? unitOfWork = serviceProvider.GetService<IUnitOfWork>();
+
+        if (unitOfWork is not null)
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return result;
+    }
+
+    private static Task<Result> InvokeCommand<TCommand>(object handler, ICommand command, CancellationToken ct)
+        where TCommand : ICommand =>
+        ((ICommandHandler<TCommand>)handler).HandleAsync((TCommand)command, ct);
+
+    private static Task<Result<TResult>> InvokeCommandWithResult<TCommand, TResult>(
+        object handler,
+        ICommand<TResult> command,
+        CancellationToken ct)
+        where TCommand : ICommand<TResult> =>
+        ((ICommandHandler<TCommand, TResult>)handler).HandleAsync((TCommand)command, ct);
+
+    private static Task<Result<TResult>> InvokeQuery<TQuery, TResult>(
+        object handler,
+        IQuery<TResult> query,
+        CancellationToken ct)
+        where TQuery : IQuery<TResult> =>
+        ((IQueryHandler<TQuery, TResult>)handler).HandleAsync((TQuery)query, ct);
 }

@@ -3,10 +3,13 @@
   <ItemGroup>
     <ProjectReference Include="..\Locora.Catalog.Domain\Locora.Catalog.Domain.csproj" />
     <ProjectReference Include="..\..\..\shared\Locora.SharedKernel\Locora.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\shared\Locora.BuildingBlocks.Contracts\Locora.BuildingBlocks.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\shared\Locora.BuildingBlocks.Messaging\Locora.BuildingBlocks.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
   </ItemGroup>
 

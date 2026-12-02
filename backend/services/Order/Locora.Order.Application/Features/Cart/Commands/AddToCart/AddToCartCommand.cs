@@ -1,0 +1,76 @@
+using FluentValidation;
+using Locora.Order.Application.Abstractions;
+using Locora.Order.Application.Features.Cart.Dtos;
+using Locora.SharedKernel.Abstractions.CQRS;
+using Locora.SharedKernel.Abstractions.Security;
+using Locora.SharedKernel.Abstractions.Time;
+using Locora.SharedKernel.Exceptions;
+using Locora.SharedKernel.Results;
+using CartEntity = Locora.Order.Domain.Entities.Cart;
+
+namespace Locora.Order.Application.Features.Cart.Commands.AddToCart;
+
+public sealed record AddToCartCommand(Guid ProductId, int Quantity) : ICommand<CartDto>;
+
+public sealed class AddToCartCommandValidator : AbstractValidator<AddToCartCommand>
+{
+    public AddToCartCommandValidator()
+    {
+        RuleFor(x => x.ProductId).NotEmpty();
+        RuleFor(x => x.Quantity).GreaterThan(0).WithMessage("Quantity must be greater than zero.");
+    }
+}
+
+public sealed class AddToCartCommandHandler(
+    ICartRepository carts,
+    IProductCatalog productCatalog,
+    ICurrentUser currentUser,
+    IDateTimeProvider timeProvider,
+    IValidator<AddToCartCommand> validator) : ICommandHandler<AddToCartCommand, CartDto>
+{
+    public async Task<Result<CartDto>> HandleAsync(
+        AddToCartCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        await validator.ValidateAndThrowAsync(command, cancellationToken);
+
+        Guid customerId = GetCustomerId(currentUser);
+
+        ProductSnapshot product = await productCatalog.GetAsync(command.ProductId, cancellationToken)
+            ?? throw new NotFoundException("product.not_found", "The product could not be found.");
+
+        if (!product.IsAvailable)
+        {
+            throw new DomainException("product.unavailable", "This product is currently unavailable.");
+        }
+
+        CartEntity? cart = await carts.GetByCustomerIdAsync(customerId, cancellationToken);
+
+        if (cart is null)
+        {
+            cart = CartEntity.Create(customerId, product.StoreId, timeProvider);
+            carts.Add(cart);
+        }
+
+        cart.AddItem(
+            product.ProductId,
+            product.Name,
+            product.Price,
+            command.Quantity,
+            product.StoreId,
+            timeProvider);
+
+        return CartDto.FromDomain(cart);
+    }
+
+    private static Guid GetCustomerId(ICurrentUser currentUser)
+    {
+        string userId = currentUser.UserId
+            ?? throw new ForbiddenException("An authenticated customer is required.");
+
+        return Guid.TryParse(userId, out Guid parsed)
+            ? parsed
+            : throw new ForbiddenException("The current user identifier is not a valid customer id.");
+    }
+}

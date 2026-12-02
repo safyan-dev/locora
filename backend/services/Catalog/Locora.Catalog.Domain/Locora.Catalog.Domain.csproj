@@ -1,3 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- Domain methods are called from handlers with DI-supplied, non-null arguments.
+         Argument validation here would be noise; correctness is enforced by invariants. -->
+    <NoWarn>$(NoWarn);CA1062</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\shared\Locora.SharedKernel\Locora.SharedKernel.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -3,12 +3,16 @@
   <ItemGroup>
     <ProjectReference Include="..\Locora.Merchant.Application\Locora.Merchant.Application.csproj" />
     <ProjectReference Include="..\Locora.Merchant.Domain\Locora.Merchant.Domain.csproj" />
+    <ProjectReference Include="..\..\..\shared\Locora.BuildingBlocks.Contracts\Locora.BuildingBlocks.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\shared\Locora.BuildingBlocks.Messaging\Locora.BuildingBlocks.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
   </ItemGroup>
 
 </Project>

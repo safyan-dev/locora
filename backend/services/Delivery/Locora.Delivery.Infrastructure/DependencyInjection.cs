@@ -1,3 +1,8 @@
+using Locora.BuildingBlocks.Messaging;
+using Locora.BuildingBlocks.Messaging.DomainEvents;
+using Locora.Delivery.Application.Abstractions;
+using Locora.Delivery.Infrastructure.Messaging;
+using Locora.Delivery.Infrastructure.Persistence.Repositories;
 using Locora.SharedKernel.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,11 +19,29 @@ public static class DependencyInjection
         string connectionString = configuration.GetConnectionString("DeliveryDb")
             ?? throw new InvalidOperationException("Connection string 'DeliveryDb' is not configured.");
 
-        services.AddDbContext<DeliveryDbContext>(options =>
+        services.AddScoped<DomainEventSaveInterceptor>();
+
+        services.AddDbContext<DeliveryDbContext>((serviceProvider, options) =>
+        {
             options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(DeliveryDbContext).Assembly.FullName)));
+                npgsql.MigrationsAssembly(typeof(DeliveryDbContext).Assembly.FullName));
+
+            options.AddInterceptors(serviceProvider.GetRequiredService<DomainEventSaveInterceptor>());
+        });
+
+        services.AddScoped<DbContext>(provider => provider.GetRequiredService<DeliveryDbContext>());
+
+        services.AddMessagingConsuming(configuration);
+        services.AddMessagingPublishing(configuration);
 
         services.AddScoped<IUnitOfWork, Persistence.UnitOfWork>();
+        services.AddScoped<ICourierRepository, CourierRepository>();
+        services.AddScoped<IDeliveryRepository, DeliveryRepository>();
+
+        services.AddScoped<DeliveryOrderPlacedConsumer>();
+        services.AddScoped<DeliveryOrderReadyConsumer>();
+        services.AddHostedService<DeliveryOrderPlacedWorker>();
+        services.AddHostedService<DeliveryOrderReadyWorker>();
 
         return services;
     }

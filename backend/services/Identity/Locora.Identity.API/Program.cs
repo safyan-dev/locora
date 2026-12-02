@@ -38,4 +38,10 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapLocoraHealthChecks();
 
+if (!app.Environment.IsDevelopment())
+{
+    // The development token endpoint must never be reachable outside local development.
+    app.Logger.LogInformation("Development token issuing is disabled outside Development.");
+}
+
 app.Run();

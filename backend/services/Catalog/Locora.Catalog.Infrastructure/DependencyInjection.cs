@@ -1,4 +1,8 @@
+using Locora.Catalog.Application.Abstractions;
+using Locora.Catalog.Infrastructure.Persistence.Repositories;
 using Locora.SharedKernel.Abstractions.Persistence;
+using Locora.BuildingBlocks.Messaging;
+using Locora.BuildingBlocks.Messaging.DomainEvents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,11 +18,23 @@ public static class DependencyInjection
         string connectionString = configuration.GetConnectionString("CatalogDb")
             ?? throw new InvalidOperationException("Connection string 'CatalogDb' is not configured.");
 
-        services.AddDbContext<CatalogDbContext>(options =>
+        services.AddScoped<DomainEventSaveInterceptor>();
+
+        services.AddDbContext<CatalogDbContext>((serviceProvider, options) =>
+        {
             options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(CatalogDbContext).Assembly.FullName)));
+                npgsql.MigrationsAssembly(typeof(CatalogDbContext).Assembly.FullName));
+
+            options.AddInterceptors(serviceProvider.GetRequiredService<DomainEventSaveInterceptor>());
+        });
+
+        services.AddScoped<DbContext>(provider => provider.GetRequiredService<CatalogDbContext>());
+
+        services.AddMessagingPublishing(configuration);
 
         services.AddScoped<IUnitOfWork, Persistence.UnitOfWork>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
 
         return services;
     }

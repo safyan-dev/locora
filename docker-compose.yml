@@ -18,7 +18,7 @@ services:
       - "${POSTGRES_PORT:-5434}:5432"
     volumes:
       - locora-postgres-data:/var/lib/postgresql/data
-      - ./infrastructure/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./backend/infrastructure/docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
       interval: 10s
@@ -209,7 +209,7 @@ services:
     profiles: ["observability"]
     command: ["--config=/etc/otel/config.yaml"]
     volumes:
-      - ./infrastructure/monitoring/otel-collector-config.yaml:/etc/otel/config.yaml:ro
+      - ./backend/infrastructure/monitoring/otel-collector-config.yaml:/etc/otel/config.yaml:ro
     ports:
       - "4317:4317"
       - "4318:4318"

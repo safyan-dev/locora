@@ -1,0 +1,23 @@
+using Locora.SharedKernel.Abstractions.DomainEvents;
+
+namespace Locora.Merchant.Domain.Events;
+
+public sealed record MerchantCreatedDomainEvent(
+    Guid MerchantId,
+    string OwnerId,
+    string Name,
+    int MerchantType,
+    DateTimeOffset OccurredAt) : IDomainEvent
+{
+    public Guid EventId { get; } = Guid.NewGuid();
+}
+
+public sealed record StoreActivatedDomainEvent(
+    Guid StoreId,
+    Guid MerchantId,
+    string Name,
+    bool IsOpen,
+    DateTimeOffset OccurredAt) : IDomainEvent
+{
+    public Guid EventId { get; } = Guid.NewGuid();
+}
