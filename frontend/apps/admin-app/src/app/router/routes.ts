@@ -1,0 +1,15 @@
+export const routes = {
+  dashboard: '/',
+  login: '/login',
+  merchants: '/merchants',
+  merchant: '/merchants/:merchantId',
+  stores: '/merchants/:merchantId/stores',
+  store: '/stores/:storeId',
+  catalog: '/catalog',
+  storeCatalog: '/stores/:storeId/catalog',
+  orders: '/orders',
+  storeOrders: '/stores/:storeId/orders',
+  order: '/orders/:orderId',
+  courier: '/courier',
+  delivery: '/deliveries/:deliveryId',
+} as const

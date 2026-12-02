@@ -1,0 +1,27 @@
+{
+  "name": "@locora/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint": "./eslint.config.js",
+    "./prettier": "./prettier.json",
+    "./vite": "./vite.config.factory.js",
+    "./tsconfig.base": "./tsconfig.base.json",
+    "./tsconfig.node": "./tsconfig.node.json"
+  },
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.1.16",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0"
+  },
+  "scripts": {
+    "lint": "echo 'config package has no source to lint'",
+    "typecheck": "echo 'config package has no source to typecheck'"
+  }
+}

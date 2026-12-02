@@ -1,0 +1,41 @@
+{
+  "name": "@locora/customer-app",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -b --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@locora/api-client": "workspace:*",
+    "@locora/auth": "workspace:*",
+    "@locora/types": "workspace:*",
+    "@locora/ui": "workspace:*",
+    "@locora/utils": "workspace:*",
+    "@tanstack/react-query": "^5.90.2",
+    "lucide-react": "^0.552.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "sonner": "^2.0.7",
+    "@locora/config": "workspace:*"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.16",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "tailwindcss": "^4.1.16",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0"
+  }
+}

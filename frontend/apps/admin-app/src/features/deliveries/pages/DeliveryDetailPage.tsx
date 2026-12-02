@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { errorMessage } from '@locora/api-client'
+import { formatDateTime } from '@locora/utils'
+import { DeliveryStatus } from '@locora/types'
+import {
+  Button,
+  DeliveryStatusBadge,
+  ErrorState,
+  Input,
+  Label,
+  LoadingState,
+  PageHeader,
+} from '@locora/ui'
+import { useDelivery, useDeliveryActions } from '../hooks/useDeliveries'
+
+export function DeliveryDetailPage() {
+  const { deliveryId = '' } = useParams()
+  const delivery = useDelivery(deliveryId)
+  const actions = useDeliveryActions(deliveryId)
+  const [courierId, setCourierId] = useState('')
+
+  if (delivery.isLoading) {
+    return <LoadingState label="Loading delivery…" />
+  }
+
+  if (delivery.error) {
+    return <ErrorState message={errorMessage(delivery.error)} onRetry={() => void delivery.refetch()} />
+  }
+
+  if (!delivery.data) {
+    return null
+  }
+
+  const data = delivery.data
+  const run = (mutation: { mutate: (v: undefined, o?: { onSuccess?: () => void; onError?: (e: unknown) => void }) => void }, message: string) =>
+    mutation.mutate(undefined, {
+      onSuccess: () => toast.success(message),
+      onError: (error) => toast.error(errorMessage(error)),
+    })
+
+  return (
+    <>
+      <PageHeader
+        title={`Delivery ${data.id.slice(0, 8)}`}
+        description={`For order ${data.orderId}`}
+        breadcrumb={
+          <Link to="/courier" className="hover:text-foreground">
+            Courier
+          </Link>
+        }
+        actions={<DeliveryStatusBadge status={data.status} />}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <section className="rounded-lg border border-border bg-card p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Route
+          </h2>
+          <dl className="mt-2 space-y-2 text-sm">
+            <div>
+              <dt className="text-muted-foreground">Pickup</dt>
+              <dd>{data.pickupAddress}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Deliver to</dt>
+              <dd>{data.deliveryAddress}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Courier</dt>
+              <dd>{data.courierId ?? 'Unassigned'}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="rounded-lg border border-border bg-card p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Actions
+          </h2>
+
+          {data.status === DeliveryStatus.Pending ? (
+            <div className="mt-3 space-y-2">
+              <Label htmlFor="courier-id">Courier id</Label>
+              <Input
+                id="courier-id"
+                value={courierId}
+                onChange={(event) => setCourierId(event.target.value)}
+                placeholder="Courier GUID"
+              />
+              <p className="text-xs text-muted-foreground">
+                There is no endpoint to list couriers, so the id is entered directly.
+              </p>
+              <Button
+                size="sm"
+                disabled={!courierId || actions.assign.isPending}
+                onClick={() =>
+                  actions.assign.mutate(courierId, {
+                    onSuccess: () => toast.success('Courier assigned'),
+                    onError: (error) => toast.error(errorMessage(error)),
+                  })
+                }
+              >
+                Assign courier
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                disabled={data.status !== DeliveryStatus.Assigned || actions.pickUp.isPending}
+                onClick={() => run(actions.pickUp, 'Picked up')}
+              >
+                Picked up
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={data.status !== DeliveryStatus.PickedUp || actions.inTransit.isPending}
+                onClick={() => run(actions.inTransit, 'In transit')}
+              >
+                In transit
+              </Button>
+              <Button
+                size="sm"
+                disabled={data.status !== DeliveryStatus.InTransit || actions.delivered.isPending}
+                onClick={() => run(actions.delivered, 'Delivered')}
+              >
+                Delivered
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={
+                  (data.status !== DeliveryStatus.Assigned &&
+                    data.status !== DeliveryStatus.PickedUp &&
+                    data.status !== DeliveryStatus.InTransit) ||
+                  actions.failed.isPending
+                }
+                onClick={() =>
+                  actions.failed.mutate('Marked failed from admin', {
+                    onSuccess: () => toast.success('Delivery failed'),
+                    onError: (error) => toast.error(errorMessage(error)),
+                  })
+                }
+              >
+                Failed
+              </Button>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section className="rounded-lg border border-border bg-card p-5">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          History
+        </h2>
+        <ol className="mt-3 space-y-2 text-sm">
+          {data.history.map((entry) => (
+            <li key={entry.id} className="flex items-center justify-between gap-3">
+              <span>{entry.status}</span>
+              <span className="text-muted-foreground">{formatDateTime(entry.createdAt)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  )
+}

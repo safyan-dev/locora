@@ -1,0 +1,17 @@
+{
+  "name": "locora-frontend",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "dev:customer": "pnpm --filter @locora/customer-app dev",
+    "dev:admin": "pnpm --filter @locora/admin-app dev",
+    "build": "pnpm -r --filter './apps/*' build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "format": "pnpm -r format"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "typescript": "~5.9.0"
+  }
+}
