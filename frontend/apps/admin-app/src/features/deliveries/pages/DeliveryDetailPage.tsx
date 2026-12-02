@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
 import { formatDateTime } from '@locora/utils'
-import { DeliveryStatus } from '@locora/types'
+import { DeliveryStatus, deliveryStatusLabels } from '@locora/types'
 import {
   Button,
+  ConfirmDialog,
   DeliveryStatusBadge,
+  EmptyState,
   ErrorState,
   Input,
   Label,
@@ -20,6 +22,7 @@ export function DeliveryDetailPage() {
   const delivery = useDelivery(deliveryId)
   const actions = useDeliveryActions(deliveryId)
   const [courierId, setCourierId] = useState('')
+  const [confirmFailed, setConfirmFailed] = useState(false)
 
   if (delivery.isLoading) {
     return <LoadingState label="Loading delivery…" />
@@ -54,7 +57,7 @@ export function DeliveryDetailPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <section className="rounded-lg border border-border bg-card p-5">
+        <section className="rounded-card border border-border bg-card p-5">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Route
           </h2>
@@ -74,7 +77,7 @@ export function DeliveryDetailPage() {
           </dl>
         </section>
 
-        <section className="rounded-lg border border-border bg-card p-5">
+        <section className="rounded-card border border-border bg-card p-5">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Actions
           </h2>
@@ -116,53 +119,75 @@ export function DeliveryDetailPage() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={data.status !== DeliveryStatus.PickedUp || actions.inTransit.isPending}
+                disabled={data.status !== DeliveryStatus.PickedUp}
+                isLoading={actions.inTransit.isPending}
                 onClick={() => run(actions.inTransit, 'In transit')}
               >
                 In transit
               </Button>
               <Button
                 size="sm"
-                disabled={data.status !== DeliveryStatus.InTransit || actions.delivered.isPending}
+                disabled={data.status !== DeliveryStatus.InTransit}
+                isLoading={actions.delivered.isPending}
                 onClick={() => run(actions.delivered, 'Delivered')}
               >
                 Delivered
               </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                disabled={
-                  (data.status !== DeliveryStatus.Assigned &&
-                    data.status !== DeliveryStatus.PickedUp &&
-                    data.status !== DeliveryStatus.InTransit) ||
-                  actions.failed.isPending
+              <ConfirmDialog
+                trigger={
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={
+                      data.status !== DeliveryStatus.Assigned &&
+                      data.status !== DeliveryStatus.PickedUp &&
+                      data.status !== DeliveryStatus.InTransit
+                    }
+                    isLoading={actions.failed.isPending}
+                  >
+                    Failed
+                  </Button>
                 }
-                onClick={() =>
+                title="Mark this delivery as failed?"
+                description="The delivery stops moving and the failure is recorded. This cannot be undone."
+                confirmLabel="Mark failed"
+                open={confirmFailed}
+                onOpenChange={setConfirmFailed}
+                isPending={actions.failed.isPending}
+                onConfirm={() =>
                   actions.failed.mutate('Marked failed from admin', {
-                    onSuccess: () => toast.success('Delivery failed'),
+                    onSuccess: () => {
+                      setConfirmFailed(false)
+                      toast.success('Delivery failed')
+                    },
                     onError: (error) => toast.error(errorMessage(error)),
                   })
                 }
-              >
-                Failed
-              </Button>
+              />
             </div>
           )}
         </section>
       </div>
 
-      <section className="rounded-lg border border-border bg-card p-5">
+      <section className="rounded-card border border-border bg-card p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           History
         </h2>
-        <ol className="mt-3 space-y-2 text-sm">
-          {data.history.map((entry) => (
-            <li key={entry.id} className="flex items-center justify-between gap-3">
-              <span>{entry.status}</span>
-              <span className="text-muted-foreground">{formatDateTime(entry.createdAt)}</span>
-            </li>
-          ))}
-        </ol>
+        {data.history.length === 0 ? (
+          <EmptyState
+            title="No history yet"
+            description="Status changes appear here as the delivery moves along."
+          />
+        ) : (
+          <ol className="mt-3 space-y-2 text-sm">
+            {data.history.map((entry) => (
+              <li key={entry.id} className="flex items-center justify-between gap-3">
+                <span>{deliveryStatusLabels[entry.status]}</span>
+                <span className="text-muted-foreground">{formatDateTime(entry.createdAt)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
     </>
   )

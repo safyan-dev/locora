@@ -1,63 +1,30 @@
-import { Plus, Store as StoreIcon } from 'lucide-react'
+import { Pencil, Plus, Store as StoreIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
-import { MerchantStatus, MerchantType, merchantStatusLabels, merchantTypeLabels } from '@locora/types'
+import {
+  MerchantStatus,
+  merchantStatusLabels,
+  merchantTypeLabels,
+  type Merchant,
+} from '@locora/types'
 import {
   Button,
   DataTable,
   EmptyState,
-  FormDialog,
-  Input,
-  Label,
   MerchantStatusBadge,
   PageHeader,
   Pagination,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   type DataTableColumn,
 } from '@locora/ui'
-import type { Merchant } from '@locora/types'
-import { useCreateMerchant, useMerchants } from '../hooks/useMerchants'
+import { MerchantDialog } from '../components/MerchantDialog'
+import { useCreateMerchant, useMerchants, useUpdateMerchant } from '../hooks/useMerchants'
 
 export function MerchantsPage() {
   const [page, setPage] = useState(1)
   const merchants = useMerchants(page)
   const createMerchant = useCreateMerchant()
-  const [open, setOpen] = useState(false)
-
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [merchantType, setMerchantType] = useState<string>(String(MerchantType.Restaurant))
-  const [email, setEmail] = useState('')
-  const [phoneNumber, setPhoneNumber] = useState('')
-
-  const submit = () => {
-    createMerchant.mutate(
-      {
-        name,
-        description,
-        merchantType: Number(merchantType),
-        email,
-        phoneNumber,
-      },
-      {
-        onSuccess: () => {
-          setOpen(false)
-          setName('')
-          setDescription('')
-          setEmail('')
-          setPhoneNumber('')
-          toast.success('Merchant created')
-        },
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    )
-  }
 
   const columns: DataTableColumn<Merchant>[] = [
     {
@@ -70,12 +37,21 @@ export function MerchantsPage() {
       ),
     },
     { key: 'type', header: 'Type', render: (merchant) => merchantTypeLabels[merchant.merchantType] },
-    { key: 'status', header: 'Status', render: (merchant) => <MerchantStatusBadge status={merchant.status} /> },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (merchant) => <MerchantStatusBadge status={merchant.status} />,
+    },
     {
       key: 'created',
       header: 'Created',
       hideOnMobile: true,
       render: (merchant) => new Date(merchant.createdAt).toLocaleDateString(),
+    },
+    {
+      key: 'actions',
+      header: '',
+      render: (merchant) => <EditMerchant merchant={merchant} />,
     },
   ]
 
@@ -85,62 +61,21 @@ export function MerchantsPage() {
         title="Merchants"
         description="Merchant profiles and their current status."
         actions={
-          <FormDialog
+          <MerchantDialog
+            title="Create a merchant"
+            description="Merchants start Pending; the public list only shows Active merchants."
+            submitLabel="Create"
             trigger={
               <Button size="sm">
                 <Plus className="size-4" />
                 New merchant
               </Button>
             }
-            title="Create a merchant"
-            description="Merchants start Pending; the public list only shows Active merchants."
-            submitLabel="Create"
-            isSubmitting={createMerchant.isPending}
-            open={open}
-            onOpenChange={setOpen}
-            onSubmit={submit}
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor="name">Name</Label>
-              <Input id="name" value={name} onChange={(event) => setName(event.target.value)} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="description">Description</Label>
-              <Input
-                id="description"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="type">Type</Label>
-              <Select value={merchantType} onValueChange={setMerchantType}>
-                <SelectTrigger id="type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[MerchantType.Restaurant, MerchantType.Grocery, MerchantType.Pharmacy].map((value) => (
-                    <SelectItem key={value} value={String(value)}>
-                      {merchantTypeLabels[value]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="phone">Phone</Label>
-                <Input id="phone" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} />
-              </div>
-            </div>
-          </FormDialog>
+            onSubmit={async (values) => {
+              await createMerchant.mutateAsync(values)
+              toast.success('Merchant created')
+            }}
+          />
         }
       />
 
@@ -174,11 +109,34 @@ export function MerchantsPage() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Status values: {[MerchantStatus.Pending, MerchantStatus.Active, MerchantStatus.Suspended]
+        Status values:{' '}
+        {[MerchantStatus.Pending, MerchantStatus.Active, MerchantStatus.Suspended]
           .map((value) => merchantStatusLabels[value])
-          .join(', ')}.
-        No endpoint currently activates a Pending merchant.
+          .join(', ')}
+        . No endpoint currently activates a Pending merchant.
       </p>
     </>
+  )
+}
+
+/** Separate component so its mutation hook is scoped to one row. */
+function EditMerchant({ merchant }: { merchant: Merchant }) {
+  const update = useUpdateMerchant(merchant.id)
+
+  return (
+    <MerchantDialog
+      merchant={merchant}
+      title={`Edit ${merchant.name}`}
+      submitLabel="Save changes"
+      trigger={
+        <Button size="icon" variant="ghost" aria-label={`Edit ${merchant.name}`}>
+          <Pencil className="size-4" />
+        </Button>
+      }
+      onSubmit={async (values) => {
+        await update.mutateAsync(values)
+        toast.success('Merchant updated')
+      }}
+    />
   )
 }

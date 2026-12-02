@@ -1,7 +1,7 @@
 import { Badge } from './badge'
 import { DeliveryStatus, MerchantStatus, OrderStatus, deliveryStatusLabels, merchantStatusLabels, orderStatusLabels } from '@locora/types'
 
-type Tone = 'default' | 'secondary' | 'outline' | 'success' | 'warning' | 'destructive'
+type Tone = 'default' | 'secondary' | 'outline' | 'success' | 'warning' | 'destructive' | 'info'
 
 const merchantTones: Record<MerchantStatus, Tone> = {
   [MerchantStatus.Pending]: 'warning',
@@ -11,18 +11,18 @@ const merchantTones: Record<MerchantStatus, Tone> = {
 
 const orderTones: Record<OrderStatus, Tone> = {
   [OrderStatus.Pending]: 'warning',
-  [OrderStatus.Confirmed]: 'default',
+  [OrderStatus.Confirmed]: 'info',
   [OrderStatus.Rejected]: 'destructive',
   [OrderStatus.Preparing]: 'default',
   [OrderStatus.Ready]: 'success',
-  [OrderStatus.Cancelled]: 'secondary',
+  [OrderStatus.Cancelled]: 'destructive',
 }
 
 const deliveryTones: Record<DeliveryStatus, Tone> = {
   [DeliveryStatus.Pending]: 'warning',
   [DeliveryStatus.Assigned]: 'default',
-  [DeliveryStatus.PickedUp]: 'default',
-  [DeliveryStatus.InTransit]: 'default',
+  [DeliveryStatus.PickedUp]: 'info',
+  [DeliveryStatus.InTransit]: 'info',
   [DeliveryStatus.Delivered]: 'success',
   [DeliveryStatus.Failed]: 'destructive',
 }

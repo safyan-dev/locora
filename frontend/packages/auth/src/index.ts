@@ -1,6 +1,6 @@
 export { AuthProvider, useAuth } from './AuthProvider'
 export { RequireAuth, RequireRole } from './guards'
-export { hasRole, roleOptions, Roles } from './roles'
+export { hasRole, roleOptions, Roles, staffRoleOptions } from './roles'
 export type { Role } from './roles'
 export { clearSession, decodeToken, readSession, readToken, writeSession } from './session'
 export type { Session } from './session'

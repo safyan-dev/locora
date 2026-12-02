@@ -11,7 +11,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions, breadcrumb, className }: PageHeaderProps) {
   return (
-    <header className={cn('flex flex-col gap-4 border-b border-border pb-5', className)}>
+    <header className={cn('flex flex-col gap-3', className)}>
       {breadcrumb ? <div className="text-sm text-muted-foreground">{breadcrumb}</div> : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

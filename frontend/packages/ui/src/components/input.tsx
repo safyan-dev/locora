@@ -1,16 +1,19 @@
-import type { InputHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from '@locora/utils'
 
-export function Input({ className, type = 'text', ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, type, ...props }: ComponentProps<'input'>) {
   return (
     <input
       type={type}
       className={cn(
-        'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors',
+        'flex h-control w-full rounded-control border border-input bg-card px-3 text-sm',
+        'transition-colors duration-(--duration-fast)',
         'placeholder:text-muted-foreground',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-        'disabled:cursor-not-allowed disabled:opacity-50',
-        'aria-invalid:border-destructive aria-invalid:ring-destructive/30',
+        'focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring',
+        'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60',
+        'aria-invalid:border-destructive aria-invalid:focus-visible:outline-destructive',
+        // 16px on small screens prevents iOS Safari from zooming the viewport on focus.
+        'max-sm:text-base',
         className,
       )}
       {...props}

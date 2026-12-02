@@ -49,7 +49,7 @@ export function FormDialog({
           {children}
 
           {error ? (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
+            <p className="rounded-control bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
               {error}
             </p>
           ) : null}
@@ -58,8 +58,8 @@ export function FormDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving…' : submitLabel}
+            <Button type="submit" isLoading={isSubmitting ?? false} loadingText="Saving">
+              {submitLabel}
             </Button>
           </DialogFooter>
         </form>

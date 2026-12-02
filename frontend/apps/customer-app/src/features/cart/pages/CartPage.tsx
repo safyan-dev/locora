@@ -1,5 +1,6 @@
-import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Minus, Plus, ShoppingCart, Trash2, UtensilsCrossed } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '@locora/auth'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
 import { formatCurrency } from '@locora/utils'
@@ -8,8 +9,8 @@ import {
   ConfirmDialog,
   EmptyState,
   ErrorState,
-  LoadingState,
   PageHeader,
+  Skeleton,
 } from '@locora/ui'
 import {
   useCart,
@@ -18,6 +19,7 @@ import {
   useUpdateCartItem,
 } from '@/features/orders/hooks/useOrders'
 import { routes } from '@/app/router/routes'
+import { DELIVERY_FEE } from '@/lib/pricing'
 import { useState } from 'react'
 
 export function CartPage() {
@@ -25,10 +27,21 @@ export function CartPage() {
   const updateQuantity = useUpdateCartItem()
   const removeItem = useRemoveCartItem()
   const clear = useClearCart()
+  const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
   const [confirmClear, setConfirmClear] = useState(false)
 
   if (cart.isLoading) {
-    return <LoadingState label="Loading your cart…" />
+    return (
+      <>
+        <PageHeader title="Your cart" />
+        <div className="space-y-3" aria-hidden>
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-20 w-full rounded-control" />
+          ))}
+        </div>
+      </>
+    )
   }
 
   if (cart.error) {
@@ -40,19 +53,21 @@ export function CartPage() {
   if (!data || data.items.length === 0) {
     return (
       <>
-        <PageHeader title="Cart" description="Items you are about to order." />
+        <PageHeader title="Your cart" />
         <EmptyState
           icon={ShoppingCart}
           title="Your cart is empty"
           description="Browse a store and add something you like."
           action={{
             label: 'Browse merchants',
-            onClick: () => window.location.assign(routes.merchants),
+            onClick: () => void navigate(routes.merchants),
           }}
         />
       </>
     )
   }
+
+  const itemCount = data.items.reduce((total, item) => total + item.quantity, 0)
 
   const change = (cartItemId: string, quantity: number) => {
     if (quantity < 1) {
@@ -68,8 +83,7 @@ export function CartPage() {
   return (
     <>
       <PageHeader
-        title="Cart"
-        description="Prices are confirmed server-side at checkout."
+        title={`Your cart (${itemCount})`}
         actions={
           <ConfirmDialog
             trigger={
@@ -97,36 +111,52 @@ export function CartPage() {
         }
       />
 
-      <div className="rounded-lg border border-border bg-card">
+      {!isAuthenticated ? (
+        <p className="mt-4 rounded-md border border-border bg-muted/40 px-4 py-2 text-sm text-muted-foreground">
+          Your cart is saved on this device. You&apos;ll be asked to sign in when you place the order.
+        </p>
+      ) : null}
+
+      <div className="mt-4 rounded-control border border-border bg-card">
         <ul className="divide-y divide-border">
           {data.items.map((item) => (
             <li key={item.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
+                <UtensilsCrossed className="size-5" aria-hidden />
+              </span>
+
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{item.productName}</p>
-                <p className="text-sm text-muted-foreground">{formatCurrency(item.unitPrice)} each</p>
+                <p className="text-sm text-muted-foreground">
+                  {formatCurrency(item.unitPrice)} each
+                </p>
               </div>
 
               <div className="flex items-center gap-2">
-                <Button
-                  size="icon"
-                  variant="outline"
-                  aria-label={`Decrease ${item.productName}`}
-                  disabled={item.quantity <= 1}
-                  onClick={() => change(item.id, item.quantity - 1)}
-                >
-                  <Minus className="size-4" />
-                </Button>
-                <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  aria-label={`Increase ${item.productName}`}
-                  onClick={() => change(item.id, item.quantity + 1)}
-                >
-                  <Plus className="size-4" />
-                </Button>
+                <div className="flex items-center rounded-md border border-border">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="rounded-r-none"
+                    aria-label={`Decrease ${item.productName}`}
+                    disabled={item.quantity <= 1}
+                    onClick={() => change(item.id, item.quantity - 1)}
+                  >
+                    <Minus className="size-4" />
+                  </Button>
+                  <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="rounded-l-none"
+                    aria-label={`Increase ${item.productName}`}
+                    onClick={() => change(item.id, item.quantity + 1)}
+                  >
+                    <Plus className="size-4" />
+                  </Button>
+                </div>
 
-                <span className="ml-2 w-20 text-right text-sm font-semibold">
+                <span className="w-20 text-right text-sm font-semibold">
                   {formatCurrency(item.unitPrice * item.quantity)}
                 </span>
 
@@ -147,14 +177,22 @@ export function CartPage() {
           ))}
         </ul>
 
-        <div className="flex flex-col gap-3 border-t border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Subtotal</p>
-            <p className="text-lg font-semibold">{formatCurrency(data.subtotal)}</p>
+        <div className="space-y-2 border-t border-border p-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Subtotal</span>
+            <span>{formatCurrency(data.subtotal)}</span>
+          </div>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Delivery fee</span>
+            <span>{formatCurrency(DELIVERY_FEE)}</span>
+          </div>
+          <div className="flex items-center justify-between border-t border-border pt-2 text-base font-semibold">
+            <span>Total</span>
+            <span>{formatCurrency(data.subtotal + DELIVERY_FEE)}</span>
           </div>
 
-          <Button asChild>
-            <Link to={routes.checkout}>Continue to checkout</Link>
+          <Button asChild size="lg" className="mt-2 w-full">
+            <Link to={routes.checkout}>Checkout</Link>
           </Button>
         </div>
       </div>

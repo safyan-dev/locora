@@ -1,4 +1,4 @@
-import { Plus, Tags, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Tags, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -10,9 +10,6 @@ import {
   ConfirmDialog,
   DataTable,
   ErrorState,
-  FormDialog,
-  Input,
-  Label,
   LoadingState,
   PageHeader,
   Pagination,
@@ -23,36 +20,26 @@ import {
   TabsTrigger,
   type DataTableColumn,
 } from '@locora/ui'
-import type { Product } from '@locora/types'
+import type { Category, Product } from '@locora/types'
+import { CategoryDialog, ProductDialog } from '../components/CatalogDialogs'
 import { useCatalogMutations, useCategories, useStoreProducts } from '../hooks/useCatalog'
 
 export function StoreCatalogPage() {
   const { storeId = '' } = useParams()
   const [page, setPage] = useState(1)
   const [activeCategory, setActiveCategory] = useState('all')
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
   const categories = useCategories(storeId)
   const categoryFilter = activeCategory === 'all' ? {} : { categoryId: activeCategory }
   const products = useStoreProducts(storeId, { page, ...categoryFilter })
   const mutations = useCatalogMutations(storeId)
 
-  const [categoryOpen, setCategoryOpen] = useState(false)
-  const [categoryName, setCategoryName] = useState('')
-
-  const [productOpen, setProductOpen] = useState(false)
-  const [productName, setProductName] = useState('')
-  const [productDescription, setProductDescription] = useState('')
-  const [productPrice, setProductPrice] = useState('')
-  const [productCategory, setProductCategory] = useState('')
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const categoryList = categories.data ?? []
 
   const columns: DataTableColumn<Product>[] = [
     { key: 'name', header: 'Product', render: (product) => product.name },
-    {
-      key: 'price',
-      header: 'Price',
-      render: (product) => formatCurrency(product.price),
-    },
+    { key: 'price', header: 'Price', render: (product) => formatCurrency(product.price) },
     {
       key: 'availability',
       header: 'Availability',
@@ -72,6 +59,35 @@ export function StoreCatalogPage() {
               { onError: (error) => toast.error(errorMessage(error)) },
             )
           }
+        />
+      ),
+    },
+    {
+      key: 'edit',
+      header: '',
+      render: (product) => (
+        <ProductDialog
+          product={product}
+          categories={categoryList}
+          title={`Edit ${product.name}`}
+          submitLabel="Save changes"
+          trigger={
+            <Button size="icon" variant="ghost" aria-label={`Edit ${product.name}`}>
+              <Pencil className="size-4" />
+            </Button>
+          }
+          onSubmit={async (values) => {
+            await mutations.updateProduct.mutateAsync({
+              id: product.id,
+              request: {
+                name: values.name,
+                description: values.description,
+                price: values.price,
+                imageUrl: values.imageUrl,
+              },
+            })
+            toast.success('Product updated')
+          }}
         />
       ),
     },
@@ -105,49 +121,6 @@ export function StoreCatalogPage() {
     },
   ]
 
-  const createCategory = () => {
-    mutations.createCategory.mutate(
-      { name: categoryName, description: null },
-      {
-        onSuccess: () => {
-          setCategoryOpen(false)
-          setCategoryName('')
-          toast.success('Category created')
-        },
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    )
-  }
-
-  const createProduct = () => {
-    const price = Number(productPrice)
-
-    if (!Number.isFinite(price) || price <= 0) {
-      toast.error('Price must be greater than zero.')
-      return
-    }
-
-    mutations.createProduct.mutate(
-      {
-        categoryId: productCategory,
-        name: productName,
-        description: productDescription,
-        price,
-        imageUrl: null,
-      },
-      {
-        onSuccess: () => {
-          setProductOpen(false)
-          setProductName('')
-          setProductDescription('')
-          setProductPrice('')
-          toast.success('Product created')
-        },
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    )
-  }
-
   return (
     <>
       <PageHeader
@@ -160,83 +133,45 @@ export function StoreCatalogPage() {
         }
         actions={
           <>
-            <FormDialog
+            <CategoryDialog
+              title="Create a category"
+              submitLabel="Create"
               trigger={
                 <Button size="sm" variant="outline">
                   <Tags className="size-4" />
                   New category
                 </Button>
               }
-              title="Create a category"
-              submitLabel="Create"
-              isSubmitting={mutations.createCategory.isPending}
-              open={categoryOpen}
-              onOpenChange={setCategoryOpen}
-              onSubmit={createCategory}
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="category-name">Name</Label>
-                <Input
-                  id="category-name"
-                  value={categoryName}
-                  onChange={(event) => setCategoryName(event.target.value)}
-                />
-              </div>
-            </FormDialog>
+              onSubmit={async (values) => {
+                await mutations.createCategory.mutateAsync({
+                  name: values.name,
+                  description: values.description ?? null,
+                })
+                toast.success('Category created')
+              }}
+            />
 
-            <FormDialog
+            <ProductDialog
+              categories={categoryList}
+              title="Create a product"
+              submitLabel="Create"
               trigger={
                 <Button size="sm">
                   <Plus className="size-4" />
                   New product
                 </Button>
               }
-              title="Create a product"
-              submitLabel="Create"
-              isSubmitting={mutations.createProduct.isPending}
-              open={productOpen}
-              onOpenChange={setProductOpen}
-              onSubmit={createProduct}
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="product-name">Name</Label>
-                <Input
-                  id="product-name"
-                  value={productName}
-                  onChange={(event) => setProductName(event.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="product-description">Description</Label>
-                <Input
-                  id="product-description"
-                  value={productDescription}
-                  onChange={(event) => setProductDescription(event.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="product-price">Price</Label>
-                <Input
-                  id="product-price"
-                  type="number"
-                  step="0.01"
-                  value={productPrice}
-                  onChange={(event) => setProductPrice(event.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="product-category">Category id</Label>
-                <Input
-                  id="product-category"
-                  value={productCategory}
-                  onChange={(event) => setProductCategory(event.target.value)}
-                  placeholder="Select a category id from the tabs"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Available: {(categories.data ?? []).map((category) => category.name).join(', ') || 'none yet'}
-                </p>
-              </div>
-            </FormDialog>
+              onSubmit={async (values) => {
+                await mutations.createProduct.mutateAsync({
+                  categoryId: values.categoryId,
+                  name: values.name,
+                  description: values.description,
+                  price: values.price,
+                  imageUrl: values.imageUrl,
+                })
+                toast.success('Product created')
+              }}
+            />
           </>
         }
       />
@@ -249,39 +184,110 @@ export function StoreCatalogPage() {
           onRetry={() => void categories.refetch()}
         />
       ) : (
-        <Tabs value={activeCategory} onValueChange={setActiveCategory}>
-          <TabsList>
-            <TabsTrigger value="all">All</TabsTrigger>
-            {(categories.data ?? []).map((category) => (
-              <TabsTrigger key={category.id} value={category.id}>
-                {category.name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <>
+          {categoryList.length > 0 ? (
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Categories
+              </h2>
+              <ul className="divide-y divide-border rounded-control border border-border bg-card">
+                {categoryList.map((category) => (
+                  <CategoryRow key={category.id} category={category} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
-          <TabsContent value={activeCategory}>
-            <DataTable
-              columns={columns}
-              rows={products.data?.items ?? []}
-              rowKey={(product) => product.id}
-              isLoading={products.isLoading}
-              error={products.error ? errorMessage(products.error) : null}
-              onRetry={() => void products.refetch()}
-              emptyTitle="No products"
-              emptyDescription="Create a product to populate this store's catalog."
-            />
+          <Tabs value={activeCategory} onValueChange={setActiveCategory}>
+            <TabsList className="flex h-auto w-full flex-wrap sm:w-auto">
+              <TabsTrigger value="all">All</TabsTrigger>
+              {categoryList.map((category) => (
+                <TabsTrigger key={category.id} value={category.id}>
+                  {category.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-            {products.data && products.data.totalPages > 0 ? (
-              <Pagination
-                page={products.data.page}
-                totalPages={products.data.totalPages}
-                totalCount={products.data.totalCount}
-                onPageChange={setPage}
+            <TabsContent value={activeCategory}>
+              <DataTable
+                columns={columns}
+                rows={products.data?.items ?? []}
+                rowKey={(product) => product.id}
+                isLoading={products.isLoading}
+                error={products.error ? errorMessage(products.error) : null}
+                onRetry={() => void products.refetch()}
+                emptyTitle="No products"
+                emptyDescription="Create a product to populate this store's catalog."
               />
-            ) : null}
-          </TabsContent>
-        </Tabs>
+
+              {products.data && products.data.totalPages > 0 ? (
+                <Pagination
+                  page={products.data.page}
+                  totalPages={products.data.totalPages}
+                  totalCount={products.data.totalCount}
+                  onPageChange={setPage}
+                />
+              ) : null}
+            </TabsContent>
+          </Tabs>
+        </>
       )}
     </>
+  )
+}
+
+/** Own component so each row has its own mutation state. */
+function CategoryRow({ category }: { category: Category }) {
+  const { storeId = '' } = useParams()
+  const mutations = useCatalogMutations(storeId)
+  const [open, setOpen] = useState(false)
+
+  return (
+    <li className="flex items-center justify-between gap-3 px-4 py-2.5">
+      <span className="text-sm">{category.name}</span>
+
+      <div className="flex items-center gap-1">
+        <CategoryDialog
+          category={category}
+          title={`Edit ${category.name}`}
+          submitLabel="Save changes"
+          trigger={
+            <Button size="icon" variant="ghost" aria-label={`Edit ${category.name}`}>
+              <Pencil className="size-4" />
+            </Button>
+          }
+          onSubmit={async (values) => {
+            await mutations.updateCategory.mutateAsync({
+              id: category.id,
+              request: { name: values.name, description: values.description ?? null },
+            })
+            toast.success('Category updated')
+          }}
+        />
+
+        <ConfirmDialog
+          trigger={
+            <Button size="icon" variant="ghost" aria-label={`Delete ${category.name}`}>
+              <Trash2 className="size-4" />
+            </Button>
+          }
+          title={`Delete ${category.name}?`}
+          description="A category that still contains products cannot be deleted."
+          confirmLabel="Delete"
+          open={open}
+          onOpenChange={setOpen}
+          isPending={mutations.deleteCategory.isPending}
+          onConfirm={() =>
+            mutations.deleteCategory.mutate(category.id, {
+              onSuccess: () => {
+                setOpen(false)
+                toast.success('Category deleted')
+              },
+              onError: (error) => toast.error(errorMessage(error)),
+            })
+          }
+        />
+      </div>
+    </li>
   )
 }

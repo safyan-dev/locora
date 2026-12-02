@@ -62,5 +62,4 @@ export interface UpdateCartItemRequest {
 export interface PlaceOrderRequest {
   deliveryAddress: string
   customerNotes: string | null
-  deliveryFee: number
 }

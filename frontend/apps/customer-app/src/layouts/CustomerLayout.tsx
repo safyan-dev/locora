@@ -1,54 +1,196 @@
-import { ShoppingCart, Store, ClipboardList, LogOut, UserRound } from 'lucide-react'
-import { useNavigate, NavLink } from 'react-router-dom'
+import { useState } from 'react'
+import { ArrowLeft, Menu, ShoppingCart } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@locora/auth'
-import { Button, DashboardLayout } from '@locora/ui'
+import { Button, BrandLockup, BrandMark, Drawer, ThemeToggle } from '@locora/ui'
+import { cn } from '@locora/utils'
 import { routes } from '@/app/router/routes'
+import { useCart } from '@/features/orders/hooks/useOrders'
+import { useRouteTitle } from '@/lib/pageTitle'
+import { AccountMenu } from './components/AccountMenu'
+import { HeaderSearch } from './components/HeaderSearch'
+import { LocationPicker } from './components/LocationPicker'
+import { SiteFooter } from './components/SiteFooter'
 
-const navItems = [
-  { label: 'Merchants', to: routes.merchants, icon: Store },
-  { label: 'Cart', to: routes.cart, icon: ShoppingCart },
-  { label: 'My orders', to: routes.orders, icon: ClipboardList },
-] as const
-
+/** Storefront shell: sticky header with search, category rail, full-width content, footer. */
 export function CustomerLayout() {
-  const { isAuthenticated, subject, roles, signOut } = useAuth()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const location = useLocation()
   const navigate = useNavigate()
+  const { isAuthenticated, signOut } = useAuth()
+  const cart = useCart()
+  const itemCount = cart.data?.items.reduce((total, item) => total + item.quantity, 0) ?? 0
+  useRouteTitle()
+
+  // Checkout is a focused flow: slim header, no category rail or footer.
+  const focused = location.pathname === routes.checkout
+
+  if (focused) {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <header className="border-b border-border bg-card">
+          <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-6">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => void navigate(routes.cart)}
+              aria-label="Back to cart"
+            >
+              <ArrowLeft className="size-5" />
+            </Button>
+            <p className="text-base font-semibold tracking-tight">Checkout</p>
+            <Link to={routes.home} aria-label="Locora home" className="ml-auto">
+              <BrandLockup title="Locora" className="hidden sm:flex" />
+              <span
+                aria-hidden
+                className="flex size-8 items-center justify-center rounded-control bg-primary text-primary-foreground sm:hidden"
+              >
+                <BrandMark />
+              </span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1">
+          <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    )
+  }
+
+  const navLinks = [
+    { to: routes.restaurants, label: 'Restaurants' },
+    { to: routes.grocery, label: 'Grocery' },
+    { to: routes.pharmacy, label: 'Pharmacy' },
+    { to: routes.search, label: 'Search' },
+    { to: routes.cart, label: 'Cart' },
+    { to: routes.orders, label: 'My orders' },
+  ]
 
   return (
-    <DashboardLayout
-      brand="Locora"
-      items={navItems}
-      headerLeft={
-        <NavLink to={routes.home} className="text-sm font-medium text-muted-foreground hover:text-foreground">
-          Order from local stores
-        </NavLink>
-      }
-      headerRight={
-        isAuthenticated ? (
-          <>
-            <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
-              <UserRound className="size-4" />
-              <span className="max-w-32 truncate">{subject}</span>
-              {roles.length > 0 ? <span className="text-xs">({roles.join(', ')})</span> : null}
-            </div>
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="sticky top-0 z-30 border-b border-border bg-card">
+        {/* Logo left · location left · search centre · account and cart right. */}
+        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:px-6 lg:gap-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-1">
             <Button
-              size="sm"
+              size="icon"
+              variant="ghost"
+              className="md:hidden"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu className="size-5" />
+            </Button>
+
+            <Link
+              to={routes.home}
+              aria-label="Locora home"
+              className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight"
+            >
+              <span
+                aria-hidden
+                className="flex size-8 items-center justify-center rounded-control bg-primary text-primary-foreground"
+              >
+                <BrandMark />
+              </span>
+              <span className="hidden sm:inline">Locora</span>
+            </Link>
+
+            <span aria-hidden className="mx-1 hidden h-6 w-px bg-border sm:block" />
+
+            <LocationPicker variant="compact" />
+          </div>
+
+          <div className="hidden min-w-0 md:block">
+            <HeaderSearch />
+          </div>
+
+          <div className="flex items-center gap-0.5 sm:gap-1">
+            <ThemeToggle className="mr-1 hidden sm:inline-flex" />
+            <AccountMenu />
+
+            <Button size="icon" variant="ghost" asChild className="relative">
+              <Link
+                to={routes.cart}
+                aria-label={
+                  itemCount > 0 ? `Cart, ${itemCount} item${itemCount === 1 ? '' : 's'}` : 'Cart'
+                }
+              >
+                <ShoppingCart className="size-5" />
+                {itemCount > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-pill bg-primary px-1 text-2xs font-semibold text-primary-foreground">
+                    {itemCount}
+                  </span>
+                ) : null}
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        {/* Search drops onto its own row on small screens. */}
+        <div className="mx-auto max-w-7xl px-4 pb-3 md:hidden">
+          <HeaderSearch />
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <Outlet />
+        </div>
+      </main>
+
+      <SiteFooter />
+
+      <Drawer open={menuOpen} onOpenChange={setMenuOpen} title="Menu" hideTitle>
+        <nav aria-label="Main" className="space-y-1">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              onClick={() => setMenuOpen(false)}
+              className={({ isActive }) =>
+                cn(
+                  'block rounded-md px-3 py-2 text-sm transition-colors',
+                  isActive
+                    ? 'bg-muted font-medium text-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
+          <span className="text-sm text-muted-foreground">Theme</span>
+          <ThemeToggle />
+        </div>
+
+        <div className="mt-4 border-t border-border pt-4">
+          {isAuthenticated ? (
+            <Button
               variant="outline"
+              className="w-full"
               onClick={() => {
                 signOut()
-                void navigate(routes.login)
+                setMenuOpen(false)
               }}
             >
-              <LogOut className="size-4" />
               Sign out
             </Button>
-          </>
-        ) : (
-          <Button size="sm" onClick={() => void navigate(routes.login)}>
-            Sign in
-          </Button>
-        )
-      }
-    />
+          ) : (
+            <Button asChild className="w-full">
+              <Link to={routes.login} onClick={() => setMenuOpen(false)}>
+                Sign in
+              </Link>
+            </Button>
+          )}
+        </div>
+      </Drawer>
+    </div>
   )
 }

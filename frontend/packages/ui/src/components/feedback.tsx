@@ -15,7 +15,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/30 px-6 py-14 text-center',
+        'flex flex-col items-center justify-center gap-3 rounded-card border border-dashed border-border bg-muted/30 px-6 py-14 text-center',
         className,
       )}
     >
@@ -68,7 +68,7 @@ export function ErrorState({ title = 'Could not load data', message, onRetry, cl
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-14 text-center',
+        'flex flex-col items-center justify-center gap-3 rounded-card border border-destructive/30 bg-destructive/5 px-6 py-14 text-center',
         className,
       )}
       role="alert"

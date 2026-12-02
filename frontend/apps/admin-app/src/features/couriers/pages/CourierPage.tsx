@@ -2,33 +2,38 @@ import { Bike, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { errorMessage } from '@locora/api-client'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { errorMessage, isApiRequestError } from '@locora/api-client'
+import { applyServerErrors, TextField } from '@locora/forms'
 import { formatDateTime } from '@locora/utils'
 import {
   Button,
   DataTable,
+  DeliveryStatusBadge,
   EmptyState,
   ErrorState,
   FormDialog,
-  Input,
-  Label,
   LoadingState,
-  DeliveryStatusBadge,
   PageHeader,
   Switch,
   type DataTableColumn,
 } from '@locora/ui'
 import type { Delivery } from '@locora/types'
-import { useCourierAvailability, useMyDeliveries, useRegisterCourier } from '@/features/deliveries/hooks/useDeliveries'
+import { courierSchema, type CourierValues } from '@/features/merchants/schemas'
+import {
+  useCourierAvailability,
+  useMyDeliveries,
+  useRegisterCourier,
+} from '@/features/deliveries/hooks/useDeliveries'
 
 export function CourierPage() {
   const deliveries = useMyDeliveries(true)
-  const register = useRegisterCourier()
   const availability = useCourierAvailability()
 
-  const [open, setOpen] = useState(false)
-  const [name, setName] = useState('')
-  const [phoneNumber, setPhoneNumber] = useState('')
+  // There is no endpoint that returns a courier's current availability, so the switch
+  // reflects what this session has set rather than guessing a stored value.
+  const [available, setAvailable] = useState(false)
 
   const columns: DataTableColumn<Delivery>[] = [
     {
@@ -59,64 +64,15 @@ export function CourierPage() {
     },
   ]
 
-  const submit = () => {
-    register.mutate(
-      { name, phoneNumber },
-      {
-        onSuccess: () => {
-          setOpen(false)
-          setName('')
-          setPhoneNumber('')
-          toast.success('Courier profile created')
-        },
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    )
-  }
-
   // No "list couriers" endpoint exists, so a courier registers themselves here.
-  const notRegistered =
-    deliveries.error !== null &&
-    deliveries.error !== undefined &&
-    typeof deliveries.error === 'object' &&
-    'status' in deliveries.error &&
-    deliveries.error.status === 404
+  const notRegistered = isApiRequestError(deliveries.error) && deliveries.error.status === 404
 
   return (
     <>
       <PageHeader
         title="Courier"
         description="Your courier profile and assigned deliveries."
-        actions={
-          <FormDialog
-            trigger={
-              <Button size="sm">
-                <Plus className="size-4" />
-                Register courier
-              </Button>
-            }
-            title="Register as a courier"
-            description="Each identity can hold one courier profile."
-            submitLabel="Register"
-            isSubmitting={register.isPending}
-            open={open}
-            onOpenChange={setOpen}
-            onSubmit={submit}
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor="courier-name">Name</Label>
-              <Input id="courier-name" value={name} onChange={(event) => setName(event.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="courier-phone">Phone</Label>
-              <Input
-                id="courier-phone"
-                value={phoneNumber}
-                onChange={(event) => setPhoneNumber(event.target.value)}
-              />
-            </div>
-          </FormDialog>
-        }
+        actions={<RegisterCourierDialog />}
       />
 
       {notRegistered ? (
@@ -127,10 +83,13 @@ export function CourierPage() {
       ) : deliveries.isLoading ? (
         <LoadingState label="Loading your deliveries…" />
       ) : deliveries.error ? (
-        <ErrorState message={errorMessage(deliveries.error)} onRetry={() => void deliveries.refetch()} />
+        <ErrorState
+          message={errorMessage(deliveries.error)}
+          onRetry={() => void deliveries.refetch()}
+        />
       ) : (
         <>
-          <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
+          <div className="flex items-center justify-between rounded-control border border-border bg-card p-4">
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Availability
@@ -138,11 +97,14 @@ export function CourierPage() {
               <p className="mt-1 text-sm">Toggle to receive new assignments.</p>
             </div>
             <Switch
-              checked={(deliveries.data ?? []).length >= 0}
+              checked={available}
               disabled={availability.isPending}
               onCheckedChange={(checked) =>
                 availability.mutate(checked, {
-                  onSuccess: () => toast.success(checked ? 'Available' : 'Unavailable'),
+                  onSuccess: () => {
+                    setAvailable(checked)
+                    toast.success(checked ? 'Available' : 'Unavailable')
+                  },
                   onError: (error) => toast.error(errorMessage(error)),
                 })
               }
@@ -167,5 +129,62 @@ export function CourierPage() {
         </>
       )}
     </>
+  )
+}
+
+function RegisterCourierDialog() {
+  const register = useRegisterCourier()
+  const [open, setOpen] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const {
+    register: field,
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<CourierValues>({
+    resolver: zodResolver(courierSchema),
+    defaultValues: { name: '', phoneNumber: '' },
+  })
+
+  const submit = handleSubmit(async (values) => {
+    setFormError(null)
+
+    try {
+      await register.mutateAsync(values)
+      setOpen(false)
+      reset()
+      toast.success('Courier profile created')
+    } catch (error) {
+      const details = isApiRequestError(error) ? error.details : undefined
+
+      if (!applyServerErrors(details, setError)) {
+        setFormError(errorMessage(error))
+      }
+    }
+  })
+
+  return (
+    <FormDialog
+      trigger={
+        <Button size="sm">
+          <Plus className="size-4" />
+          Register courier
+        </Button>
+      }
+      title="Register as a courier"
+      description="Each identity can hold one courier profile."
+      submitLabel="Register"
+      isSubmitting={isSubmitting}
+      error={formError}
+      open={open}
+      onOpenChange={setOpen}
+      onSubmit={() => void submit()}
+    >
+      <TextField id="courier-name" label="Name" error={errors.name} {...field('name')} />
+      <TextField id="courier-phone" label="Phone" error={errors.phoneNumber} {...field('phoneNumber')} />
+
+    </FormDialog>
   )
 }

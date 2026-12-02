@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
 import { formatCurrency, formatDateTime } from '@locora/utils'
 import {
   Button,
+  ConfirmDialog,
   ErrorState,
   LoadingState,
   OrderStatusBadge,
@@ -15,6 +17,7 @@ export function OrderDetailPage() {
   const { orderId = '' } = useParams()
   const order = useAdminOrder(orderId)
   const transitions = useOrderTransitions(orderId)
+  const [confirmReject, setConfirmReject] = useState(false)
 
   if (order.isLoading) {
     return <LoadingState label="Loading order…" />
@@ -54,7 +57,7 @@ export function OrderDetailPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <section className="rounded-lg border border-border bg-card">
+        <section className="rounded-card border border-border bg-card">
           <h2 className="border-b border-border px-5 py-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Items
           </h2>
@@ -88,7 +91,7 @@ export function OrderDetailPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className="rounded-lg border border-border bg-card p-5">
+          <section className="rounded-card border border-border bg-card p-5">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Fulfilment
             </h2>
@@ -98,7 +101,7 @@ export function OrderDetailPage() {
             ) : null}
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-5">
+          <section className="rounded-card border border-border bg-card p-5">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Actions
             </h2>
@@ -106,23 +109,44 @@ export function OrderDetailPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
                 size="sm"
-                disabled={!actions.confirm || transitions.confirm.isPending}
+                disabled={!actions.confirm}
+                isLoading={transitions.confirm.isPending}
                 onClick={() => run(transitions.confirm, 'Order confirmed')}
               >
                 Confirm
               </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                disabled={!actions.reject || transitions.reject.isPending}
-                onClick={() => run(transitions.reject, 'Order rejected')}
-              >
-                Reject
-              </Button>
+              <ConfirmDialog
+                trigger={
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={!actions.reject}
+                    isLoading={transitions.reject.isPending}
+                  >
+                    Reject
+                  </Button>
+                }
+                title="Reject this order?"
+                description="The store declines the order and the customer is notified. This cannot be undone."
+                confirmLabel="Reject order"
+                open={confirmReject}
+                onOpenChange={setConfirmReject}
+                isPending={transitions.reject.isPending}
+                onConfirm={() =>
+                  transitions.reject.mutate(undefined, {
+                    onSuccess: () => {
+                      setConfirmReject(false)
+                      toast.success('Order rejected')
+                    },
+                    onError: (error) => toast.error(errorMessage(error)),
+                  })
+                }
+              />
               <Button
                 size="sm"
                 variant="outline"
-                disabled={!actions.preparing || transitions.preparing.isPending}
+                disabled={!actions.preparing}
+                isLoading={transitions.preparing.isPending}
                 onClick={() => run(transitions.preparing, 'Order preparing')}
               >
                 Preparing
@@ -130,7 +154,8 @@ export function OrderDetailPage() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={!actions.ready || transitions.ready.isPending}
+                disabled={!actions.ready}
+                isLoading={transitions.ready.isPending}
                 onClick={() => run(transitions.ready, 'Order ready')}
               >
                 Ready

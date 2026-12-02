@@ -1,55 +1,24 @@
-import { MapPin, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { MapPin, Pencil, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
 import { formatTime } from '@locora/utils'
+import type { Store } from '@locora/types'
 import {
   Button,
   EmptyState,
   ErrorState,
-  FormDialog,
-  Input,
-  Label,
   LoadingState,
   OpenStatusBadge,
   PageHeader,
 } from '@locora/ui'
-import { useCreateStore, useMerchantStores } from '../hooks/useMerchants'
+import { StoreDialog } from '../components/StoreDialog'
+import { useCreateStore, useMerchantStores, useUpdateStore } from '../hooks/useMerchants'
 
 export function StoresPage() {
   const { merchantId = '' } = useParams()
   const stores = useMerchantStores(merchantId)
   const createStore = useCreateStore(merchantId)
-  const [open, setOpen] = useState(false)
-
-  const [name, setName] = useState('')
-  const [address, setAddress] = useState('')
-  const [openingTime, setOpeningTime] = useState('')
-  const [closingTime, setClosingTime] = useState('')
-
-  const submit = () => {
-    createStore.mutate(
-      {
-        name,
-        address,
-        latitude: null,
-        longitude: null,
-        // <input type="time"> yields HH:mm; the API wants TimeOnly.
-        openingTime: openingTime ? `${openingTime}:00` : null,
-        closingTime: closingTime ? `${closingTime}:00` : null,
-      },
-      {
-        onSuccess: () => {
-          setOpen(false)
-          setName('')
-          setAddress('')
-          toast.success('Store created')
-        },
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    )
-  }
 
   if (stores.isLoading) {
     return <LoadingState label="Loading stores…" />
@@ -70,53 +39,20 @@ export function StoresPage() {
           </Link>
         }
         actions={
-          <FormDialog
+          <StoreDialog
+            title="Create a store"
+            submitLabel="Create"
             trigger={
               <Button size="sm">
                 <Plus className="size-4" />
                 New store
               </Button>
             }
-            title="Create a store"
-            submitLabel="Create"
-            isSubmitting={createStore.isPending}
-            open={open}
-            onOpenChange={setOpen}
-            onSubmit={submit}
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor="store-name">Name</Label>
-              <Input id="store-name" value={name} onChange={(event) => setName(event.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="store-address">Address</Label>
-              <Input
-                id="store-address"
-                value={address}
-                onChange={(event) => setAddress(event.target.value)}
-              />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="open-time">Opens</Label>
-                <Input
-                  id="open-time"
-                  type="time"
-                  value={openingTime}
-                  onChange={(event) => setOpeningTime(event.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="close-time">Closes</Label>
-                <Input
-                  id="close-time"
-                  type="time"
-                  value={closingTime}
-                  onChange={(event) => setClosingTime(event.target.value)}
-                />
-              </div>
-            </div>
-          </FormDialog>
+            onSubmit={async (values) => {
+              await createStore.mutateAsync({ ...values, latitude: null, longitude: null })
+              toast.success('Store created')
+            }}
+          />
         }
       />
 
@@ -125,12 +61,15 @@ export function StoresPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {(stores.data ?? []).map((store) => (
-            <article key={store.id} className="rounded-lg border border-border bg-card p-4">
+            <article key={store.id} className="rounded-card border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <Link to={`/stores/${store.id}`} className="font-medium hover:text-primary">
                   {store.name}
                 </Link>
-                <OpenStatusBadge isOpen={store.isOpen} />
+                <div className="flex items-center gap-1">
+                  <OpenStatusBadge isOpen={store.isOpen} />
+                  <EditStore store={store} />
+                </div>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{store.address}</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -149,5 +88,30 @@ export function StoresPage() {
         </div>
       )}
     </>
+  )
+}
+
+function EditStore({ store }: { store: Store }) {
+  const update = useUpdateStore(store.id)
+
+  return (
+    <StoreDialog
+      store={store}
+      title={`Edit ${store.name}`}
+      submitLabel="Save changes"
+      trigger={
+        <Button size="icon" variant="ghost" aria-label={`Edit ${store.name}`}>
+          <Pencil className="size-4" />
+        </Button>
+      }
+      onSubmit={async (values) => {
+        await update.mutateAsync({
+          ...values,
+          latitude: store.latitude,
+          longitude: store.longitude,
+        })
+        toast.success('Store updated')
+      }}
+    />
   )
 }

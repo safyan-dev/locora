@@ -1,66 +1,58 @@
-import {
-  Bike,
-  ClipboardList,
-  LayoutDashboard,
-  LogOut,
-  Store,
-  Tags,
-  UserRound,
-} from 'lucide-react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Outlet } from 'react-router-dom'
 import { useAuth, Roles } from '@locora/auth'
-import { Button, DashboardLayout, type NavItem } from '@locora/ui'
-import { routes } from '@/app/router/routes'
+import { useRouteTitle } from '@/lib/pageTitle'
+import { AdminHeader } from './components/AdminHeader'
+import { AdminSidebar } from './components/AdminSidebar'
+import {
+  adminNavItems,
+  courierOnlyLabels,
+  merchantOnlyLabels,
+  type NavItem,
+} from './components/adminNav'
 
+/** Operations console shell: grouped sidebar, contextual header, scrollable content area. */
 export function AdminLayout() {
-  const { hasRole, subject, roles, signOut } = useAuth()
-  const navigate = useNavigate()
+  const { hasRole } = useAuth()
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  useRouteTitle()
 
-  const items: NavItem[] = [
-    { label: 'Dashboard', to: routes.dashboard, icon: LayoutDashboard, end: true },
-  ]
+  // Role-gated groups: the API enforces the same rules, so hide what cannot be used.
+  const canManageMerchant = hasRole([Roles.Merchant, Roles.Admin])
+  const canDeliver = hasRole([Roles.Courier, Roles.Admin])
 
-  // Merchant areas need the merchant role; the API rejects other roles anyway.
-  if (hasRole([Roles.Merchant, Roles.Admin])) {
-    items.push({ label: 'Merchants', to: routes.merchants, icon: Store })
-    items.push({ label: 'Orders', to: routes.orders, icon: ClipboardList })
-  }
+  const items: NavItem[] = adminNavItems.filter((item) => {
+    if (merchantOnlyLabels.has(item.label)) {
+      return canManageMerchant
+    }
 
-  if (hasRole([Roles.Courier, Roles.Admin])) {
-    items.push({ label: 'Courier', to: routes.courier, icon: Bike })
-  }
+    if (courierOnlyLabels.has(item.label)) {
+      return canDeliver
+    }
 
-  items.push({ label: 'Catalog', to: routes.catalog, icon: Tags, end: true })
+    return true
+  })
 
   return (
-    <DashboardLayout
-      brand="Locora Admin"
-      items={items}
-      headerLeft={
-        <NavLink to={routes.dashboard} className="text-sm font-medium text-muted-foreground hover:text-foreground">
-          Operations console
-        </NavLink>
-      }
-      headerRight={
-        <>
-          <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
-            <UserRound className="size-4" />
-            <span className="max-w-32 truncate">{subject ?? 'Signed out'}</span>
-            {roles.length > 0 ? <span className="text-xs">({roles.join(', ')})</span> : null}
+    <div className="flex min-h-screen bg-background">
+      <AdminSidebar
+        items={items}
+        collapsed={collapsed}
+        onToggleCollapsed={() => setCollapsed((value) => !value)}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AdminHeader onOpenMobileNav={() => setMobileOpen(true)} />
+
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <Outlet />
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              signOut()
-              void navigate(routes.login)
-            }}
-          >
-            <LogOut className="size-4" />
-            Sign out
-          </Button>
-        </>
-      }
-    />
+        </main>
+      </div>
+    </div>
   )
 }

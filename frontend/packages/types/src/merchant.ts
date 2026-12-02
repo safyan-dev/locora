@@ -8,6 +8,7 @@ export interface Merchant {
   merchantType: MerchantType
   email: string
   phoneNumber: string
+  imageUrl: string | null
   status: MerchantStatus
   createdAt: string
   updatedAt: string
@@ -33,6 +34,7 @@ export interface CreateMerchantRequest {
   merchantType: MerchantType
   email: string
   phoneNumber: string
+  imageUrl?: string | null
 }
 
 export interface UpdateMerchantRequest extends CreateMerchantRequest {}

@@ -16,3 +16,7 @@ export function fetchMerchantStores(merchantId: string) {
 export function fetchStore(storeId: string) {
   return getOne<Store>(`/api/stores/${storeId}`)
 }
+
+export function fetchStores(params: { page?: number; pageSize?: number } = {}) {
+  return getPaged<Store>('/api/stores', params)
+}

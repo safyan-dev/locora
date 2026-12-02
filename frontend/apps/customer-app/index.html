@@ -4,7 +4,25 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Locora</title>
+    <meta
+      name="description"
+      content="Locora — order from local restaurants, grocers and pharmacies, delivered by local couriers."
+    />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#d04300" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#f97c3e" />
+    <title>Locora — Local commerce</title>
+    <script>
+      // Apply the persisted theme before first paint so dark-mode users never see a flash.
+      try {
+        var stored = localStorage.getItem('locora.theme')
+        var dark =
+          stored === 'dark' ||
+          ((stored === null || stored === 'system') &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

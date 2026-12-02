@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { cn } from '@locora/utils'
 import { Card } from './card'
 import { Skeleton } from './skeleton'
@@ -6,7 +7,8 @@ import { Skeleton } from './skeleton'
 interface StatCardProps {
   label: string
   value: string | number
-  hint?: string | undefined
+  /** Supporting line under the value, e.g. a trend, a count or a neutral hint. */
+  hint?: ReactNode
   icon?: LucideIcon
   isLoading?: boolean | undefined
   className?: string | undefined
@@ -15,22 +17,22 @@ interface StatCardProps {
 export function StatCard({ label, value, hint, icon: Icon, isLoading, className }: StatCardProps) {
   return (
     <Card className={cn('p-5', className)}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-          {isLoading ? (
-            <Skeleton className="h-8 w-16" />
-          ) : (
-            <p className="text-2xl font-semibold tracking-tight">{value}</p>
-          )}
-          {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-        </div>
-
+      <div className="flex items-center gap-2.5">
         {Icon ? (
-          <span className="flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary">
-            <Icon className="size-4" />
+          <span className="flex size-9 items-center justify-center rounded-control bg-primary-subtle text-primary">
+            <Icon className="size-4" aria-hidden />
           </span>
         ) : null}
+        <p className="text-sm text-muted-foreground">{label}</p>
+      </div>
+
+      <div className="mt-3">
+        {isLoading ? (
+          <Skeleton className="h-8 w-24" />
+        ) : (
+          <p className="text-xl font-semibold tabular-nums tracking-tight">{value}</p>
+        )}
+        {hint ? <div className="mt-1 text-xs text-muted-foreground">{hint}</div> : null}
       </div>
     </Card>
   )

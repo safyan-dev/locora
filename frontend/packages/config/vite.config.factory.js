@@ -19,6 +19,7 @@ export function createAppViteConfig({ appRoot, port }) {
     '@locora/auth': join(workspace, 'packages/auth/src/index.ts'),
     '@locora/types': join(workspace, 'packages/types/src/index.ts'),
     '@locora/utils': join(workspace, 'packages/utils/src/index.ts'),
+    '@locora/forms': join(workspace, 'packages/forms/src/index.tsx'),
   }
 
   const gateway = process.env.VITE_GATEWAY_TARGET ?? 'http://localhost:5020'

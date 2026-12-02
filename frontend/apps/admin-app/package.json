@@ -23,7 +23,11 @@
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "sonner": "^2.0.7",
-    "@locora/config": "workspace:*"
+    "@locora/config": "workspace:*",
+    "react-hook-form": "^7.65.0",
+    "zod": "^4.1.13",
+    "@hookform/resolvers": "^5.2.2",
+    "@locora/forms": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.16",

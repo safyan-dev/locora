@@ -1,5 +1,9 @@
 export const routes = {
   home: '/',
+  restaurants: '/restaurants',
+  grocery: '/grocery',
+  pharmacy: '/pharmacy',
+  search: '/search',
   merchants: '/merchants',
   merchant: '/merchants/:merchantId',
   store: '/stores/:storeId',

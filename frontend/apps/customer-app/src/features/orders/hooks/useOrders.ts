@@ -1,5 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { AddToCartRequest, PlaceOrderRequest, UpdateCartItemRequest } from '@locora/types'
+import { useAuth } from '@locora/auth'
+import type { AddToCartRequest, Cart, PlaceOrderRequest, UpdateCartItemRequest } from '@locora/types'
+import {
+  addGuestItem,
+  clearGuestCart,
+  readGuestCart,
+  readGuestItems,
+  removeGuestItem,
+  type GuestProduct,
+  updateGuestQuantity,
+} from '@/lib/guestCart'
 import {
   addCartItem,
   cancelOrder,
@@ -14,48 +24,152 @@ import {
 
 export const orderKeys = {
   cart: ['cart'] as const,
-  myOrders: (page: number) => ['orders', 'my', page] as const,
+  // pageSize is part of the key: the header picker fetches page 1 with pageSize 1 and must
+  // never serve that cache to the My Orders page, which reads page 1 with pageSize 20.
+  myOrders: (page: number, pageSize: number) => ['orders', 'my', page, pageSize] as const,
   order: (orderId: string) => ['orders', 'detail', orderId] as const,
 }
 
+/**
+ * The cart works before sign-in: guests get a cart kept on the device, signed-in users get
+ * the server cart. Both are shaped identically so every page renders one code path.
+ */
 export function useCart() {
-  return useQuery({ queryKey: orderKeys.cart, queryFn: fetchCart })
+  const { isAuthenticated } = useAuth()
+
+  return useQuery({
+    queryKey: orderKeys.cart,
+    queryFn: () => (isAuthenticated ? fetchCart() : Promise.resolve(readGuestCart())),
+  })
+}
+
+/** Adding needs the product's store, name and price only for the guest cart. */
+export interface AddCartItemInput {
+  request: AddToCartRequest
+  product?: GuestProduct
 }
 
 export function useAddCartItem() {
+  const { isAuthenticated } = useAuth()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (request: AddToCartRequest) => addCartItem(request),
+    mutationFn: async ({ request, product }: AddCartItemInput) => {
+      if (isAuthenticated) {
+        return addCartItem(request)
+      }
+
+      if (!product) {
+        throw new Error('Product details are required for the guest cart.')
+      }
+
+      return addGuestItem(request.productId, product)
+    },
     onSuccess: (cart) => queryClient.setQueryData(orderKeys.cart, cart),
   })
 }
 
+/** Optimistic quantity change: the row updates instantly and rolls back on failure. */
 export function useUpdateCartItem() {
+  const { isAuthenticated } = useAuth()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ cartItemId, request }: { cartItemId: string; request: UpdateCartItemRequest }) =>
-      updateCartItem(cartItemId, request),
+    mutationFn: async ({ cartItemId, request }: { cartItemId: string; request: UpdateCartItemRequest }) =>
+      isAuthenticated ? updateCartItem(cartItemId, request) : updateGuestQuantity(cartItemId, request.quantity),
+    onMutate: async ({ cartItemId, request }) => {
+      await queryClient.cancelQueries({ queryKey: orderKeys.cart })
+      const previous = queryClient.getQueryData<Cart>(orderKeys.cart)
+
+      if (previous) {
+        queryClient.setQueryData<Cart>(orderKeys.cart, {
+          ...previous,
+          items: previous.items.map((item) =>
+            item.id === cartItemId ? { ...item, quantity: request.quantity } : item,
+          ),
+        })
+      }
+
+      return { previous }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(orderKeys.cart, context.previous)
+      }
+    },
     onSuccess: (cart) => queryClient.setQueryData(orderKeys.cart, cart),
   })
 }
 
+/** Optimistic removal with rollback on failure. */
 export function useRemoveCartItem() {
+  const { isAuthenticated } = useAuth()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (cartItemId: string) => removeCartItem(cartItemId),
+    mutationFn: async (cartItemId: string) =>
+      isAuthenticated ? removeCartItem(cartItemId) : removeGuestItem(cartItemId),
+    onMutate: async (cartItemId) => {
+      await queryClient.cancelQueries({ queryKey: orderKeys.cart })
+      const previous = queryClient.getQueryData<Cart>(orderKeys.cart)
+
+      if (previous) {
+        queryClient.setQueryData<Cart>(orderKeys.cart, {
+          ...previous,
+          items: previous.items.filter((item) => item.id !== cartItemId),
+        })
+      }
+
+      return { previous }
+    },
+    onError: (_error, _cartItemId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(orderKeys.cart, context.previous)
+      }
+    },
     onSuccess: (cart) => queryClient.setQueryData(orderKeys.cart, cart),
   })
 }
 
 export function useClearCart() {
+  const { isAuthenticated } = useAuth()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: clearCart,
+    mutationFn: async () => {
+      if (isAuthenticated) {
+        return clearCart()
+      }
+
+      clearGuestCart()
+      return null
+    },
     onSuccess: (cart) => queryClient.setQueryData(orderKeys.cart, cart),
+  })
+}
+
+/**
+ * Moves a device cart into the server cart once signed in. Runs at checkout, where the
+ * shopper has just authenticated, so nothing is lost between browsing and ordering.
+ */
+export function useMergeGuestCart() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async () => {
+      const items = readGuestItems()
+
+      for (const item of items) {
+        await addCartItem({ productId: item.productId, quantity: item.quantity })
+      }
+
+      clearGuestCart()
+      return fetchCart()
+    },
+    onSuccess: (cart) => queryClient.setQueryData(orderKeys.cart, cart),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: orderKeys.cart })
+    },
   })
 }
 
@@ -72,9 +186,12 @@ export function usePlaceOrder() {
 }
 
 export function useMyOrders(page = 1, pageSize = 20) {
+  const { isAuthenticated } = useAuth()
+
   return useQuery({
-    queryKey: orderKeys.myOrders(page),
+    queryKey: orderKeys.myOrders(page, pageSize),
     queryFn: () => fetchMyOrders(page, pageSize),
+    enabled: isAuthenticated,
   })
 }
 

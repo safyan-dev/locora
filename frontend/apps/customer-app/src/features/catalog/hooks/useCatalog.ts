@@ -1,5 +1,6 @@
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { fetchCategories, fetchProduct, fetchStoreProducts } from '../api/catalog.api'
+import { fetchCategories, fetchProduct, fetchStoreProducts, searchProducts } from '../api/catalog.api'
 
 export const catalogKeys = {
   categories: (storeId: string) => ['catalog', 'categories', storeId] as const,
@@ -10,6 +11,8 @@ export const catalogKeys = {
     isAvailable?: boolean,
   ) =>
     ['catalog', 'products', storeId, page, categoryId ?? 'all', isAvailable ?? 'any'] as const,
+  search: (storeId: string | undefined, search: string, page: number) =>
+    ['catalog', 'search', storeId ?? 'all', search, page] as const,
   product: (productId: string) => ['catalog', 'product', productId] as const,
 }
 
@@ -35,6 +38,45 @@ export function useStoreProducts(
     queryFn: () => fetchStoreProducts(storeId, params),
     enabled: Boolean(storeId),
   })
+}
+
+/** Global product search; pass a storeId to scope it to one store. */
+export function useProductSearch(storeId: string | undefined, search: string, page = 1) {
+  return useQuery({
+    queryKey: catalogKeys.search(storeId, search, page),
+    queryFn: () => searchProducts(storeId ? { storeId, search, page } : { search, page }),
+    enabled: search.trim().length > 0,
+  })
+}
+
+/**
+ * Category names for a set of stores, used to label marketplace filters.
+ *
+ * One query covers the whole set rather than a hook per store, so the hook count stays fixed
+ * while stores arrive incrementally.
+ */
+export function useCategoryNames(storeIds: string[]) {
+  const ids = useMemo(() => [...new Set(storeIds)].sort(), [storeIds])
+
+  const names = useQuery({
+    queryKey: ['catalog', 'category-names', ids.join(',')] as const,
+    queryFn: async () => {
+      const lists = await Promise.all(ids.map((storeId) => fetchCategories(storeId)))
+      const merged: Record<string, string> = {}
+
+      for (const list of lists) {
+        for (const category of list) {
+          merged[category.id] = category.name
+        }
+      }
+
+      return merged
+    },
+    enabled: ids.length > 0,
+    staleTime: 10 * 60_000,
+  })
+
+  return useMemo(() => new Map(Object.entries(names.data ?? {})), [names.data])
 }
 
 export function useProduct(productId: string) {

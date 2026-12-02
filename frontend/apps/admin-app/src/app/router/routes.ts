@@ -12,4 +12,5 @@ export const routes = {
   order: '/orders/:orderId',
   courier: '/courier',
   delivery: '/deliveries/:deliveryId',
+  settings: '/settings',
 } as const

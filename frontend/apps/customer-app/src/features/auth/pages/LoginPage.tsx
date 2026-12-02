@@ -1,58 +1,65 @@
 import { useState } from 'react'
-import { ArrowRight, ShieldCheck } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth, roleOptions, Roles } from '@locora/auth'
-import { Button, Card, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@locora/ui'
+import { ArrowRight, LogIn } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { useAuth } from '@locora/auth'
+import { errorMessage } from '@locora/api-client'
+import { FormError, TextField } from '@locora/forms'
+import { BrandMark, Button, Card } from '@locora/ui'
 import { routes } from '@/app/router/routes'
+import { adminAppUrl } from '@/lib/apps'
+import { useRouteTitle } from '@/lib/pageTitle'
 import { requestDevToken } from '../api/identity.api'
+import { loginSchema, type LoginValues } from '../schemas'
 
 /**
- * Development sign-in. The platform has no OIDC provider yet, so this calls the
- * Identity service's Development-only token endpoint and stores a real JWT.
+ * Customer sign-in.
+ *
+ * The backend has no OIDC provider yet, so this exchanges a subject for a real JWT with the
+ * customer role. Staff roles are not offered: an operator belongs in the admin app, and the
+ * services enforce the same boundary, so signing them in here would only produce a storefront
+ * full of 403s.
  */
 export function LoginPage() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  useRouteTitle()
+  const from = (location.state as { from?: string } | null)?.from
+  const [formError, setFormError] = useState<string | null>(null)
 
-  const [subject, setSubject] = useState<string>(crypto.randomUUID())
-  const [role, setRole] = useState<string>(Roles.Customer)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { subject: crypto.randomUUID() },
+  })
 
-  const submit = async () => {
-    const trimmed = subject.trim()
-
-    if (!trimmed) {
-      setError('A subject identifier is required.')
-      return
-    }
-
-    setIsSubmitting(true)
-    setError(null)
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(null)
 
     try {
-      const response = await requestDevToken({ subject: trimmed, roles: [role] })
+      const response = await requestDevToken({ subject: values.subject, roles: ['customer'] })
       signIn(response.accessToken)
-      void navigate(routes.home)
-    } catch {
-      setError(
-        'Could not reach the Identity service. Make sure the backend is running and the environment is Development.',
-      )
-    } finally {
-      setIsSubmitting(false)
+      void navigate(from ?? routes.home, { replace: true })
+    } catch (error) {
+      setFormError(errorMessage(error, 'Could not reach the Identity service.'))
     }
-  }
+  })
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-md p-6">
         <div className="mb-6 space-y-1">
-          <div className="mb-3 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <ShieldCheck className="size-5" />
+          <div className="mb-3 flex size-10 items-center justify-center rounded-control bg-primary text-primary-foreground">
+            <BrandMark className="size-5" />
           </div>
           <h1 className="text-xl font-semibold tracking-tight">Sign in to Locora</h1>
           <p className="text-sm text-muted-foreground">
-            Uses the Identity service&apos;s development token endpoint.
+            Shop from local restaurants, grocers and pharmacies.
           </p>
         </div>
 
@@ -60,52 +67,44 @@ export function LoginPage() {
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault()
-            void submit()
+            void onSubmit()
           }}
+          noValidate
         >
-          <div className="space-y-1.5">
-            <Label htmlFor="subject">Subject identifier</Label>
-            <Input
-              id="subject"
-              value={subject}
-              onChange={(event) => setSubject(event.target.value)}
-              placeholder="subject GUID"
-              autoComplete="off"
-            />
-            <p className="text-xs text-muted-foreground">
-              The customer id the services see. Reuse the same value to keep your cart and orders.
-            </p>
-          </div>
+          <TextField
+            id="subject"
+            label="Subject identifier"
+            placeholder="subject GUID"
+            autoComplete="off"
+            hint="The customer id the services see. Reuse the same value to keep your cart and orders."
+            error={errors.subject}
+            {...register('subject')}
+          />
 
-          <div className="space-y-1.5">
-            <Label htmlFor="role">Role</Label>
-            <Select value={role} onValueChange={setRole}>
-              <SelectTrigger id="role">
-                <SelectValue placeholder="Choose a role" />
-              </SelectTrigger>
-              <SelectContent>
-                {roleOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <FormError message={formError ?? undefined} />
 
-          {error ? (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Signing in…' : 'Continue'}
-            <ArrowRight className="size-4" />
+          <Button type="submit" className="w-full" isLoading={isSubmitting} loadingText="Signing in">
+            Continue
+            <ArrowRight className="size-4" aria-hidden />
           </Button>
         </form>
 
-        <p className="mt-6 text-xs text-muted-foreground">
+        <div className="mt-6 space-y-2 border-t border-border pt-4">
+          <p className="text-xs text-muted-foreground">Managing a store or delivering orders?</p>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={() => window.location.assign(adminAppUrl)}
+          >
+            <LogIn className="size-4" aria-hidden />
+            Go to the admin app
+          </Button>
+        </div>
+
+        <p className="mt-4 text-xs text-muted-foreground">
           Development-only. A production deployment replaces this with the OIDC provider.
         </p>
       </Card>

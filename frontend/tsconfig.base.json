@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
@@ -20,17 +24,42 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@locora/ui": ["packages/ui/src/index.ts"],
-      "@locora/ui/*": ["packages/ui/src/*"],
-      "@locora/api-client": ["packages/api-client/src/index.ts"],
-      "@locora/api-client/*": ["packages/api-client/src/*"],
-      "@locora/auth": ["packages/auth/src/index.ts"],
-      "@locora/auth/*": ["packages/auth/src/*"],
-      "@locora/types": ["packages/types/src/index.ts"],
-      "@locora/types/*": ["packages/types/src/*"],
-      "@locora/utils": ["packages/utils/src/index.ts"],
-      "@locora/utils/*": ["packages/utils/src/*"],
-      "@/*": ["apps/customer-app/src/*"]
+      "@locora/ui": [
+        "packages/ui/src/index.ts"
+      ],
+      "@locora/ui/*": [
+        "packages/ui/src/*"
+      ],
+      "@locora/api-client": [
+        "packages/api-client/src/index.ts"
+      ],
+      "@locora/api-client/*": [
+        "packages/api-client/src/*"
+      ],
+      "@locora/auth": [
+        "packages/auth/src/index.ts"
+      ],
+      "@locora/auth/*": [
+        "packages/auth/src/*"
+      ],
+      "@locora/types": [
+        "packages/types/src/index.ts"
+      ],
+      "@locora/types/*": [
+        "packages/types/src/*"
+      ],
+      "@locora/utils": [
+        "packages/utils/src/index.ts"
+      ],
+      "@locora/utils/*": [
+        "packages/utils/src/*"
+      ],
+      "@/*": [
+        "apps/customer-app/src/*"
+      ],
+      "@locora/forms": [
+        "packages/forms/src/index.ts"
+      ]
     }
   }
 }

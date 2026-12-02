@@ -1,46 +1,98 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
-/* Design tokens: clean SaaS surfaces, orange accent. */
+/* ==========================================================================
+   Locora design tokens
+   One source of truth for both apps. Components reference these; they never
+   repeat a literal colour, radius, height or duration.
+   ========================================================================== */
+
 @theme {
-  --color-background: oklch(1 0 0);
-  --color-foreground: oklch(0.205 0 0);
+  /* Colour roles resolve from :root / .dark below, so both themes share one token name. */
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-foreground);
+  --color-primary-subtle: var(--brand-subtle);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--danger-foreground);
+  --color-success: var(--ok);
+  --color-warning: var(--warn);
+  --color-info: var(--informative);
+  --color-background: var(--canvas);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-foreground: var(--ink);
+  --color-muted: var(--muted-plane);
+  --color-muted-foreground: var(--ink-muted);
+  --color-subtle: var(--subtle-plane);
+  --color-secondary: var(--muted-plane);
+  --color-secondary-foreground: var(--ink);
+  --color-accent: var(--muted-plane);
+  --color-accent-foreground: var(--ink);
+  --color-border: var(--hairline);
+  --color-border-strong: var(--hairline-strong);
+  --color-input: var(--hairline);
+  --color-ring: var(--focus);
+  --color-inverse: var(--inverse-plane);
+  --color-inverse-foreground: var(--inverse-ink);
+  --color-inverse-muted: var(--inverse-ink-muted);
+  --color-inverse-border: var(--inverse-hairline);
+  --color-category-restaurant: var(--brand);
+  --color-category-grocery: var(--ok);
+  --color-category-pharmacy: var(--informative);
 
-  --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.205 0 0);
+  /* --- Typography --------------------------------------------------------
+     Inter Variable, system fallback. Ratio-based scale. */
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', monospace;
 
-  --color-popover: oklch(1 0 0);
-  --color-popover-foreground: oklch(0.205 0 0);
+  --text-2xs: 0.6875rem; /* 11px — badges, chart axis */
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem; /* 12px — metadata */
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem; /* 14px — body, tables, nav */
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem; /* 16px — dialog titles */
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem; /* 18px — section headings */
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.375rem; /* 22px — sub-page titles */
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.625rem; /* 26px — page titles */
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2rem; /* 32px — hero */
+  --text-3xl--line-height: 2.25rem;
 
-  --color-primary: oklch(0.68 0.19 45);
-  --color-primary-foreground: oklch(0.99 0 0);
+  /* --- Radius ------------------------------------------------------------
+     Three steps only: control, card, pill. */
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-pill: 999px;
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-card);
 
-  --color-secondary: oklch(0.968 0 0);
-  --color-secondary-foreground: oklch(0.205 0 0);
+  /* --- Elevation ---------------------------------------------------------
+     Surfaces are flat with a border. Only floating layers get a shadow. */
+  --shadow-card: 0 1px 2px 0 oklch(0.205 0 0 / 0.04);
+  --shadow-popover: 0 8px 24px -6px oklch(0.205 0 0 / 0.12), 0 2px 6px -2px oklch(0.205 0 0 / 0.06);
 
-  --color-muted: oklch(0.968 0 0);
-  --color-muted-foreground: oklch(0.552 0 0);
+  /* --- Control sizing ----------------------------------------------------
+     One height per density so buttons and inputs always line up. */
+  --spacing-control-sm: 2rem;
+  --spacing-control: 2.25rem;
+  --spacing-control-lg: 2.75rem;
 
-  --color-accent: oklch(0.968 0 0);
-  --color-accent-foreground: oklch(0.205 0 0);
-
-  --color-destructive: oklch(0.577 0.245 27.325);
-  --color-destructive-foreground: oklch(0.99 0 0);
-
-  --color-success: oklch(0.6 0.15 150);
-  --color-warning: oklch(0.75 0.15 75);
-
-  --color-border: oklch(0.922 0 0);
-  --color-input: oklch(0.922 0 0);
-  --color-ring: oklch(0.68 0.19 45);
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* --- Motion ------------------------------------------------------------ */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --radius: 0.625rem;
+  --radius: var(--radius-card);
 }
 
 @layer base {
@@ -51,6 +103,103 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
+
+  /* One focus treatment everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Horizontal rail that scrolls without a visible scrollbar, with snap points. */
+@utility rail {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  & > * {
+    scroll-snap-align: start;
+  }
+}
+
+/* --- Light theme (default) ------------------------------------------------ */
+:root {
+  --canvas: oklch(1 0 0);
+  --surface: oklch(1 0 0);
+  --subtle-plane: oklch(0.977 0 0);
+  --muted-plane: oklch(0.968 0 0);
+
+  --ink: oklch(0.205 0 0);
+  --ink-muted: oklch(0.552 0 0);
+
+  --hairline: oklch(0.922 0 0);
+  --hairline-strong: oklch(0.87 0 0);
+
+  /* Orange at L 0.58 carries white text at 4.61:1 and sits on white at 4.61:1. */
+  --brand: oklch(0.58 0.19 45);
+  --brand-foreground: oklch(0.99 0 0);
+  --brand-subtle: oklch(0.965 0.022 45);
+  --focus: oklch(0.58 0.19 45);
+
+  --danger: oklch(0.52 0.22 27.325);
+  --danger-foreground: oklch(0.99 0 0);
+  --ok: oklch(0.52 0.14 150);
+  --warn: oklch(0.5 0.13 75);
+  --informative: oklch(0.52 0.15 250);
+
+  /* The footer is the one inverted plane in light mode. */
+  --inverse-plane: oklch(0.205 0 0);
+  --inverse-ink: oklch(0.99 0 0);
+  --inverse-ink-muted: oklch(0.72 0 0);
+  --inverse-hairline: oklch(0.32 0 0);
+
+  color-scheme: light;
+}
+
+/* --- Dark theme ----------------------------------------------------------
+   Hue is lifted so it reads on a dark plane. White on this orange is only
+   2.64:1, so the brand foreground flips to near-black (7.26:1). */
+.dark {
+  --canvas: oklch(0.17 0 0);
+  --surface: oklch(0.21 0 0);
+  --subtle-plane: oklch(0.235 0 0);
+  --muted-plane: oklch(0.26 0 0);
+
+  --ink: oklch(0.97 0 0);
+  --ink-muted: oklch(0.68 0 0);
+
+  --hairline: oklch(0.3 0 0);
+  --hairline-strong: oklch(0.38 0 0);
+
+  --brand: oklch(0.72 0.17 45);
+  --brand-foreground: oklch(0.17 0 0);
+  --brand-subtle: oklch(0.28 0.055 45);
+  --focus: oklch(0.72 0.17 45);
+
+  --danger: oklch(0.68 0.19 27.325);
+  --danger-foreground: oklch(0.17 0 0);
+  --ok: oklch(0.72 0.15 150);
+  --warn: oklch(0.8 0.13 80);
+  --informative: oklch(0.72 0.13 250);
+
+  /* Inverted here means the light plane, used by the dark footer. */
+  --inverse-plane: oklch(0.235 0 0);
+  --inverse-ink: oklch(0.97 0 0);
+  --inverse-ink-muted: oklch(0.72 0 0);
+  --inverse-hairline: oklch(0.34 0 0);
+
+  color-scheme: dark;
 }

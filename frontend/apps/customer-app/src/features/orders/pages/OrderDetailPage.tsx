@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
-import { formatCurrency, formatDateTime } from '@locora/utils'
-import { OrderStatus, DeliveryStatus } from '@locora/types'
+import { cn, formatCurrency, formatDateTime } from '@locora/utils'
+import { DeliveryStatus, deliveryStatusLabels, type DeliveryStatusHistory, OrderStatus } from '@locora/types'
 import {
   Button,
   ConfirmDialog,
@@ -12,6 +13,7 @@ import {
   LoadingState,
   OrderStatusBadge,
   PageHeader,
+  Skeleton,
 } from '@locora/ui'
 import { useCancelOrder, useOrder } from '../hooks/useOrders'
 import { useOrderDelivery } from '../hooks/useOrderDelivery'
@@ -22,6 +24,8 @@ export function OrderDetailPage() {
   const delivery = useOrderDelivery(orderId)
   const cancel = useCancelOrder()
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const location = useLocation()
+  const justPlaced = (location.state as { justPlaced?: boolean } | null)?.justPlaced === true
 
   if (order.isLoading) {
     return <LoadingState label="Loading order…" />
@@ -80,7 +84,20 @@ export function OrderDetailPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <section className="rounded-lg border border-border bg-card">
+        {justPlaced ? (
+          <div className="flex items-start gap-3 rounded-control border border-success/40 bg-success/10 p-4 lg:col-span-2" role="status">
+            <CheckCircle2 className="mt-0.5 size-5 text-success" aria-hidden />
+            <div>
+              <p className="font-medium">Order placed</p>
+              <p className="text-sm text-muted-foreground">
+                The store has received your order. Track its progress below — delivery updates
+                appear here as the courier moves it along.
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        <section className="rounded-card border border-border bg-card">
           <h2 className="border-b border-border px-5 py-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Items
           </h2>
@@ -116,49 +133,117 @@ export function OrderDetailPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className="rounded-lg border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <section className="overflow-hidden rounded-card border border-border bg-card">
+            <h2 className="border-b border-border px-5 py-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Delivery
             </h2>
-            <p className="mt-2 text-sm">{data.deliveryAddress}</p>
-            {data.customerNotes ? (
-              <p className="mt-1 text-sm text-muted-foreground">Note: {data.customerNotes}</p>
-            ) : null}
+            <div className="px-5 py-4">
+              <p className="text-sm">{data.deliveryAddress}</p>
+              {data.customerNotes ? (
+                <p className="mt-1 text-sm text-muted-foreground">Note: {data.customerNotes}</p>
+              ) : null}
+            </div>
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <section className="overflow-hidden rounded-card border border-border bg-card">
+            <h2 className="border-b border-border px-5 py-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Tracking
             </h2>
 
-            {delivery.isLoading ? (
-              <p className="mt-2 text-sm text-muted-foreground">Checking delivery…</p>
-            ) : !delivery.data ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                A delivery has not been created for this order yet.
-              </p>
-            ) : (
-              <div className="mt-2 space-y-2">
-                <DeliveryStatusBadge status={delivery.data.status} />
+            <div className="px-5 py-4">
+              {delivery.isLoading ? (
+                <div className="space-y-3" aria-hidden>
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-4 w-40" />
+                </div>
+              ) : delivery.error ? (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    Tracking is unavailable right now.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void delivery.refetch()}
+                  >
+                    Retry
+                  </Button>
+                </div>
+              ) : !delivery.data ? (
                 <p className="text-sm text-muted-foreground">
-                  {delivery.data.status === DeliveryStatus.Delivered
-                    ? `Delivered ${formatDateTime(delivery.data.deliveredAt)}`
-                    : `Last update ${formatDateTime(delivery.data.updatedAt)}`}
+                  A delivery has not been created for this order yet. It is created automatically
+                  once the order is confirmed.
                 </p>
+              ) : (
+                <div>
+                  <DeliveryStatusBadge status={delivery.data.status} />
 
-                <ol className="mt-2 space-y-1 text-xs text-muted-foreground">
-                  {delivery.data.history.map((entry) => (
-                    <li key={entry.id} className="flex justify-between gap-2">
-                      <span>{entry.status}</span>
-                      <span>{formatDateTime(entry.createdAt)}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
+                  {delivery.data.status === DeliveryStatus.Delivered ? (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Delivered {formatDateTime(delivery.data.deliveredAt)}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Last update {formatDateTime(delivery.data.updatedAt)}
+                    </p>
+                  )}
+
+                  <DeliveryTimeline history={delivery.data.history} />
+                </div>
+              )}
+            </div>
           </section>
         </aside>
       </div>
     </>
+  )
+}
+
+/** Vertical status timeline, newest first. The current status gets the accent dot. */
+function DeliveryTimeline({ history }: { history: DeliveryStatusHistory[] }) {
+  if (history.length === 0) {
+    return null
+  }
+
+  const entries = [...history].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )
+
+  return (
+    <ol className="mt-4 space-y-0">
+      {entries.map((entry, index) => {
+        const isLatest = index === 0
+
+        return (
+          <li key={entry.id} className="relative flex gap-3 pb-4 last:pb-0">
+            {index < entries.length - 1 ? (
+              <span
+                className="absolute left-[5px] top-4 h-full w-px bg-border"
+                aria-hidden
+              />
+            ) : null}
+
+            <span
+              className={cn(
+                'relative z-10 mt-1 size-[11px] shrink-0 rounded-full border-2 bg-background',
+                isLatest ? 'border-primary' : 'border-border',
+              )}
+              aria-hidden
+            />
+
+            <div className="min-w-0">
+              <p className={cn('text-sm', isLatest ? 'font-medium' : 'text-muted-foreground')}>
+                {deliveryStatusLabels[entry.status]}
+              </p>
+              <p className="text-xs text-muted-foreground">{formatDateTime(entry.createdAt)}</p>
+              {entry.notes ? (
+                <p className="mt-0.5 text-xs text-muted-foreground">{entry.notes}</p>
+              ) : null}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

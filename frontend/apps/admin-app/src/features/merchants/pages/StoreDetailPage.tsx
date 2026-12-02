@@ -38,7 +38,7 @@ export function StoreDetailPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-lg border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Opening hours
           </p>
@@ -47,7 +47,7 @@ export function StoreDetailPage() {
           </p>
         </div>
 
-        <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
+        <div className="flex items-center justify-between rounded-control border border-border bg-card p-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Accepting orders

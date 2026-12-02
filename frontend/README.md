@@ -50,6 +50,7 @@ frontend/
 │   ├── api-client/   axios instance, error type, query client
 │   ├── auth/         token store, JWT decode, provider, route guards
 │   ├── types/        DTOs and enums mirrored from the backend
+│   ├── forms/        React Hook Form + Zod field wrappers, server-error mapping
 │   ├── utils/        cn(), currency/date formatters
 │   └── config/       shared vite/eslint/prettier/tsconfig presets
 ├── pnpm-workspace.yaml
@@ -75,7 +76,7 @@ Both apps share one implementation of everything that is not app-specific:
   component or token is changed once.
 - **`@locora/config`** — the Vite config factory, ESLint config, Prettier config and shared
   tsconfig. An app's `vite.config.ts` is three lines; its `eslint.config.js` is three lines.
-- **`@locora/api-client`, `@locora/auth`, `@locora/types`, `@locora/utils`**.
+- **`@locora/api-client`, `@locora/auth`, `@locora/forms`, `@locora/types`, `@locora/utils`**.
 
 ### On node_modules
 
@@ -128,6 +129,13 @@ has to remember. Response types are camelCase.
 RFC 9457 ProblemDetails body. A **401 clears the session and redirects to `/login`**; a 403
 surfaces the server message; validation errors are shown inline.
 
+### Forms
+
+Every form uses React Hook Form with a Zod schema in its feature's `schemas.ts`. Schemas mirror
+the backend rules (required fields, length caps, `price > 0`), and `applyServerErrors` maps
+ProblemDetails field keys onto inputs, so a rejected request is re-rendered against the exact
+field the server names. `packages/forms` provides `TextField`, `FieldRow` and `FormError`.
+
 ### Development proxy
 
 The gateway's CORS allow-list only contains `http://localhost:5173`, and the admin app must
@@ -158,11 +166,15 @@ replaces `features/auth/api/identity.api.ts` and the form, not the rest of the a
 
 | Area | Route | APIs |
 |---|---|---|
-| Merchants | `/merchants`, `/merchants/:id` | list, detail, stores |
-| Catalog | `/stores/:storeId`, `/products/:id` | categories, products, product |
+| Discovery | `/`, `/merchants` | merchants list with type filter and search |
+| Catalog | `/stores/:storeId`, `/products/:id` | categories, products, product search, product |
 | Cart | `/cart` | get, add, update quantity, remove, clear |
 | Checkout | `/checkout` | place order |
-| Orders | `/orders`, `/orders/:id` | my orders, detail, cancel, live delivery status |
+| Orders | `/orders`, `/orders/:id` | my orders, detail, cancel, live delivery status and history timeline |
+
+Browsing and the cart need no account: guests get a cart kept on the device, and it moves into
+the server cart automatically when they sign in at checkout. Sign-in is required only to place
+an order and to open your own orders.
 
 Cart is single-store and the UI says so when the cart already holds another store's items.
 Unavailable products cannot be added. Prices are never sent by the client — the server
@@ -172,10 +184,10 @@ computes them.
 
 | Area | Route | APIs |
 |---|---|---|
-| Dashboard | `/` | aggregated from merchant, order and delivery queries |
-| Merchants | `/merchants`, `/merchants/:id` | list, detail, create |
-| Stores | `/merchants/:id/stores`, `/stores/:id` | create, detail, open/closed toggle |
-| Catalog | `/catalog`, `/stores/:storeId/catalog` | categories, products, create, availability toggle, delete |
+| Dashboard | `/` | per-store order aggregation, recent orders and deliveries |
+| Merchants | `/merchants`, `/merchants/:id` | list, detail, create, edit |
+| Stores | `/merchants/:id/stores`, `/stores/:id` | create, edit, detail, open/closed toggle |
+| Catalog | `/catalog`, `/stores/:storeId/catalog` | categories and products: create, edit, availability toggle, delete |
 | Orders | `/stores/:storeId/orders`, `/orders/:id` | store orders, confirm/reject/preparing/ready |
 | Courier | `/courier` | register, availability, own deliveries |
 | Deliveries | `/deliveries/:id` | detail, assign, pickup/in-transit/delivered/failed, history |
@@ -204,6 +216,8 @@ These pages would have no backing endpoint, so they are not built rather than fa
 ## Notes
 
 - React Query owns every server read; there is no `useEffect` fetching.
+- Cart quantity changes and item removal are optimistic, with rollback on failure.
+- Loading uses skeletons (`Skeleton` in tables and card grids), not spinners.
 - The delivery lookup on an order polls until the asynchronously created delivery arrives.
 - Destructive actions are wrapped in `ConfirmDialog`.
 - Tables collapse their secondary columns below `sm`, and the sidebar becomes a drawer
