@@ -13,6 +13,19 @@ public sealed record MerchantCreatedIntegrationEvent : IntegrationEvent
     public int MerchantType { get; init; }
 }
 
+/// <summary>Merchant lifecycle changed (Pending → Active/Suspended); consumers keep
+/// projections current so suspended merchants are blocked downstream.</summary>
+public sealed record MerchantStatusChangedIntegrationEvent : IntegrationEvent
+{
+    public override string EventType => MessagingTopology.RoutingKeys.MerchantStatusChanged;
+
+    public Guid MerchantId { get; init; }
+
+    public string OwnerId { get; init; } = string.Empty;
+
+    public int Status { get; init; }
+}
+
 public sealed record StoreCreatedIntegrationEvent : IntegrationEvent
 {
     public override string EventType => MessagingTopology.RoutingKeys.StoreCreated;
@@ -60,4 +73,15 @@ public sealed record StoreActivatedIntegrationEvent : IntegrationEvent
     public string Name { get; init; } = string.Empty;
 
     public bool IsOpen { get; init; }
+}
+
+public sealed record StoreClosedIntegrationEvent : IntegrationEvent
+{
+    public override string EventType => MessagingTopology.RoutingKeys.StoreClosed;
+
+    public Guid StoreId { get; init; }
+
+    public Guid MerchantId { get; init; }
+
+    public string Name { get; init; } = string.Empty;
 }

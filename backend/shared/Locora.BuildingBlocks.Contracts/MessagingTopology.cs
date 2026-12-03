@@ -13,9 +13,11 @@ public static class MessagingTopology
     public static class RoutingKeys
     {
         public const string MerchantCreated = "merchant.created";
+        public const string MerchantStatusChanged = "merchant.status-changed";
         public const string StoreCreated = "merchant.store-created";
         public const string StoreUpdated = "merchant.store-updated";
         public const string StoreActivated = "store.activated";
+        public const string StoreClosed = "store.closed";
         public const string ProductCreated = "catalog.product-created";
         public const string ProductUpdated = "catalog.product-updated";
         public const string ProductAvailabilityChanged = "catalog.product-availability-changed";
