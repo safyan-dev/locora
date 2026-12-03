@@ -1,12 +1,15 @@
+using System.Diagnostics;
 using System.Text;
 using Locora.BuildingBlocks.Contracts;
 using Locora.BuildingBlocks.Messaging.Abstractions;
 using Locora.BuildingBlocks.Messaging.Inbox;
+using Locora.BuildingBlocks.Messaging.Tracing;
 using Locora.SharedKernel.Abstractions.Correlation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 
 namespace Locora.BuildingBlocks.Messaging.RabbitMQ;
 
@@ -19,7 +22,10 @@ public abstract class RabbitMqConsumerBase : IAsyncDisposable
     private readonly RabbitMqConnectionManager _connectionManager;
     private readonly RabbitMqOptions _options;
     private readonly ILoggerFactory _loggerFactory;
+    private IConnection? _connection;
     private IChannel? _channel;
+    private string? _consumerTag;
+    private volatile bool _connectionLost;
 
     protected RabbitMqConsumerBase(
         RabbitMqConnectionManager connectionManager,
@@ -41,6 +47,14 @@ public abstract class RabbitMqConsumerBase : IAsyncDisposable
     /// <summary>Service provider for resolving the consumer's own dependencies.</summary>
     protected IServiceProvider Services { get; }
 
+    /// <summary>
+    /// Whether the consumer is still subscribed. The hosting service watches this to recycle
+    /// consumers whose connection died, so broker restarts heal themselves. Automatic client
+    /// recovery can resurrect the channel without re-registering the consumer, so a real
+    /// connection-loss signal is watched instead of the channel's optimistic open flag.
+    /// </summary>
+    public bool IsConnected => !_connectionLost && _channel is { IsOpen: true };
+
     protected abstract string QueueName { get; }
 
     protected abstract Type EventType { get; }
@@ -60,6 +74,13 @@ public abstract class RabbitMqConsumerBase : IAsyncDisposable
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         IConnection connection = await _connectionManager.GetConnectionAsync(cancellationToken).ConfigureAwait(false);
+
+        // Watch the connection itself: a broker restart closes it even when the client's
+        // automatic recovery later brings the channel back without the consumer.
+        connection.ConnectionShutdownAsync -= OnConnectionShutdownAsync;
+        connection.ConnectionShutdownAsync += OnConnectionShutdownAsync;
+        _connection = connection;
+        _connectionLost = false;
         _channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
         await _channel.BasicQosAsync(0, _options.PrefetchCount, global: false, cancellationToken).ConfigureAwait(false);
@@ -95,13 +116,19 @@ public abstract class RabbitMqConsumerBase : IAsyncDisposable
         AsyncEventingBasicConsumer consumer = new(_channel);
         consumer.ReceivedAsync += (_, args) => OnDeliveredAsync(args, cancellationToken);
 
-        await _channel.BasicConsumeAsync(
+        _consumerTag = await _channel.BasicConsumeAsync(
             queue: QueueName,
             autoAck: false,
             consumer: consumer,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         _loggerFactory.CreateLogger(GetType().FullName!).LogInformation("Consumer {Queue} bound to {Exchange}", QueueName, _options.Exchange);
+    }
+
+    private Task OnConnectionShutdownAsync(object sender, ShutdownEventArgs @event)
+    {
+        _connectionLost = true;
+        return Task.CompletedTask;
     }
 
     private async Task OnDeliveredAsync(BasicDeliverEventArgs args, CancellationToken cancellationToken)
@@ -114,12 +141,28 @@ public abstract class RabbitMqConsumerBase : IAsyncDisposable
         IEventSerializer serializer = Services.GetRequiredService<IEventSerializer>();
         ICorrelationContext correlation = Services.GetRequiredService<ICorrelationContext>();
         InboxGuard guard = Services.GetRequiredService<InboxGuard>();
+        ILogger logger = _loggerFactory.CreateLogger(GetType().FullName!);
 
+        string eventType = args.BasicProperties.Type ?? string.Empty;
+        string messageId = args.BasicProperties.MessageId ?? string.Empty;
         long startedAt = Environment.TickCount64;
+
+        ActivityContext? parentContext = MessagingTracing.TryParseTraceContext(args.BasicProperties.Headers);
+        using Activity? consumeActivity = MessagingTracing.Source.StartActivity(
+            "messaging consume",
+            ActivityKind.Consumer,
+            parentContext ?? default,
+            tags:
+            [
+                new KeyValuePair<string, object?>("messaging.system", "rabbitmq"),
+                new KeyValuePair<string, object?>("messaging.destination.name", QueueName),
+                new KeyValuePair<string, object?>("messaging.message.id", messageId),
+                new KeyValuePair<string, object?>("messaging.operation.name", "receive"),
+                new KeyValuePair<string, object?>("locora.event.type", eventType),
+            ]);
 
         try
         {
-            string eventType = args.BasicProperties.Type ?? string.Empty;
             string payload = Encoding.UTF8.GetString(args.Body.Span);
 
             IIntegrationEvent integrationEvent = serializer.Deserialize(payload, eventType);
@@ -135,7 +178,7 @@ public abstract class RabbitMqConsumerBase : IAsyncDisposable
 
             await _channel.BasicAckAsync(args.DeliveryTag, multiple: false, cancellationToken).ConfigureAwait(false);
 
-            _loggerFactory.CreateLogger(GetType().FullName!).LogInformation(
+            logger.LogInformation(
                 "Consumed {EventType} {EventId} in {ElapsedMs}ms",
                 eventType, integrationEvent.EventId, Environment.TickCount64 - startedAt);
         }
@@ -146,22 +189,44 @@ public abstract class RabbitMqConsumerBase : IAsyncDisposable
             await _channel.BasicNackAsync(args.DeliveryTag, multiple: false, requeue: false, cancellationToken)
                 .ConfigureAwait(false);
 
-            _loggerFactory.CreateLogger(GetType().FullName!).LogError(
+            logger.LogError(
                 exception,
-                "Failed to consume message from {Queue}; routed to dead-letter exchange",
-                QueueName);
+                "Failed to consume {EventType} message {MessageId} from {Queue}; routed to dead-letter exchange",
+                eventType, messageId, QueueName);
         }
     }
 
     public async ValueTask DisposeAsync()
     {
+        _connectionLost = true;
+
+        if (_connection is null)
+        {
+            return;
+        }
+
+        _connection.ConnectionShutdownAsync -= OnConnectionShutdownAsync;
+
         if (_channel is null)
         {
             return;
         }
 
-        // Shutdown order is not guaranteed: the connection manager may already have torn the
-        // channel down. Disposing a dead channel must not throw, or StopHost kills the service.
+        // Cancel the AMQP consumer first so automatic recovery never resurrects a
+        // subscription the owning service has already recycled.
+        if (_consumerTag is not null && _channel.IsOpen)
+        {
+            try
+            {
+                await _channel.BasicCancelAsync(_consumerTag).ConfigureAwait(false);
+            }
+            catch (Exception exception) when
+                (exception is ObjectDisposedException or InvalidOperationException or OperationInterruptedException)
+            {
+                // Already closed; nothing to do.
+            }
+        }
+
         try
         {
             await _channel.CloseAsync().ConfigureAwait(false);

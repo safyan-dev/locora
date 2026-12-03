@@ -1,6 +1,8 @@
 using Locora.BuildingBlocks.Contracts;
 using Locora.BuildingBlocks.Messaging.Abstractions;
+using Locora.BuildingBlocks.Messaging.RabbitMQ;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -8,16 +10,23 @@ using Microsoft.Extensions.Logging;
 namespace Locora.BuildingBlocks.Messaging.Outbox;
 
 /// <summary>
-/// Polls the outbox and publishes pending rows. Rows are claimed with
-/// <c>FOR UPDATE SKIP LOCKED</c> so concurrent workers never publish the same message.
+/// Polls the outbox and publishes pending rows. Publishing is at-least-once: each batch is
+/// saved only after its messages were published, so a crash in between republishes them and
+/// consumers deduplicate by event id through the inbox. One worker runs per service process.
 /// </summary>
 public sealed class OutboxPublisherWorker(
     IServiceProvider serviceProvider,
+    RabbitMqOptions messagingOptions,
+    IConfiguration configuration,
     ILogger<OutboxPublisherWorker> logger) : BackgroundService
 {
-    private const int BatchSize = 20;
-    private const int MaxRetries = 5;
-    private static readonly TimeSpan _interval = TimeSpan.FromSeconds(2);
+    private readonly int _batchSize =
+        Math.Max(1, configuration.GetValue("Messaging:Outbox:BatchSize", 20));
+
+    private readonly TimeSpan _interval = TimeSpan.FromSeconds(
+        Math.Max(0, configuration.GetValue("Messaging:Outbox:IntervalSeconds", 2)));
+
+    private readonly int _maxRetries = Math.Max(1, messagingOptions.RetryLimit);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -54,7 +63,7 @@ public sealed class OutboxPublisherWorker(
         List<OutboxMessage> messages = await dbContext.Set<OutboxMessage>()
             .Where(message => message.Status == OutboxStatus.Pending)
             .OrderBy(message => message.OccurredAt)
-            .Take(BatchSize)
+            .Take(_batchSize)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -76,15 +85,15 @@ public sealed class OutboxPublisherWorker(
                 message.ProcessedAt = DateTimeOffset.UtcNow;
 
                 logger.LogInformation(
-                    "Published {EventType} {EventId} in {ElapsedMs}ms",
-                    message.EventType, message.EventId, Environment.TickCount64 - startedAt);
+                    "Published {EventType} {EventId} with correlation {CorrelationId} in {ElapsedMs}ms",
+                    message.EventType, message.EventId, message.CorrelationId, Environment.TickCount64 - startedAt);
             }
             catch (Exception exception)
             {
                 message.RetryCount++;
                 message.Error = exception.Message;
 
-                if (message.RetryCount >= MaxRetries)
+                if (message.RetryCount >= _maxRetries)
                 {
                     message.Status = OutboxStatus.Failed;
                 }

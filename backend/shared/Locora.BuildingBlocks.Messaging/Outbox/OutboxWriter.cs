@@ -29,10 +29,13 @@ public sealed class OutboxWriter(
             CorrelationId = string.IsNullOrWhiteSpace(integrationEvent.CorrelationId)
                 ? correlation.CorrelationId
                 : integrationEvent.CorrelationId,
-            CausationId = integrationEvent.CausationId,
+            CausationId = integrationEvent.CausationId ?? ParseCausation(correlation.CausationId),
             OccurredAt = integrationEvent.OccurredAt,
         };
 
         dbContext.Add(message);
     }
+
+    private static Guid? ParseCausation(string? causationId) =>
+        Guid.TryParse(causationId, out Guid parsed) ? parsed : null;
 }

@@ -1,3 +1,4 @@
+using Locora.BuildingBlocks.Messaging.Tracing;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
@@ -18,7 +19,8 @@ internal static class ObservabilityExtensions
             {
                 tracing
                     .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation();
+                    .AddHttpClientInstrumentation()
+                    .AddSource(MessagingTracing.SourceName);
 
                 if (!string.IsNullOrWhiteSpace(endpoint))
                 {
