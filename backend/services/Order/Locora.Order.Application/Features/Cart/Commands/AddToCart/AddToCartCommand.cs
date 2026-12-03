@@ -24,6 +24,7 @@ public sealed class AddToCartCommandValidator : AbstractValidator<AddToCartComma
 public sealed class AddToCartCommandHandler(
     ICartRepository carts,
     IProductCatalog productCatalog,
+    IStoreOwnershipValidator ownership,
     ICurrentUser currentUser,
     IDateTimeProvider timeProvider,
     IValidator<AddToCartCommand> validator) : ICommandHandler<AddToCartCommand, CartDto>
@@ -43,6 +44,21 @@ public sealed class AddToCartCommandHandler(
         if (!product.IsAvailable)
         {
             throw new DomainException("product.unavailable", "This product is currently unavailable.");
+        }
+
+        // A suspended merchant must not operate as an active merchant, so customers cannot
+        // start or extend a cart with its products.
+        if (await ownership.IsSuspendedAsync(product.StoreId, cancellationToken))
+        {
+            throw new DomainException(
+                "merchant.suspended",
+                "This store is not currently accepting orders.");
+        }
+
+        // A closed storefront cannot take new business either.
+        if (!await ownership.IsOpenAsync(product.StoreId, cancellationToken))
+        {
+            throw new DomainException("store.closed", "This store is currently closed.");
         }
 
         CartEntity? cart = await carts.GetByCustomerIdAsync(customerId, cancellationToken);

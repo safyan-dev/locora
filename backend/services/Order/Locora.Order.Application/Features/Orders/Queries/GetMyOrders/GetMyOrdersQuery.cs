@@ -25,7 +25,7 @@ public sealed class GetMyOrdersQueryHandler(IOrderRepository orders, ICurrentUse
         int pageSize = Math.Clamp(query.PageSize, 1, MaxPageSize);
 
         (IReadOnlyList<OrderSummaryDto> items, int total) =
-            await orders.ListAsync(customerId, null, page, pageSize, cancellationToken);
+            await orders.ListAsync(customerId, null, null, null, page, pageSize, cancellationToken);
 
         return new PagedResult<OrderSummaryDto>(items, page, pageSize, total);
     }

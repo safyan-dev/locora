@@ -23,7 +23,10 @@ public static class DependencyInjection
         services.AddDbContext<OrderDbContext>((serviceProvider, options) =>
         {
             options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(OrderDbContext).Assembly.FullName));
+            {
+                npgsql.MigrationsAssembly(typeof(OrderDbContext).Assembly.FullName);
+                npgsql.EnableRetryOnFailure();
+            });
 
             // Drains domain events into the outbox inside the same transaction.
             options.AddInterceptors(serviceProvider.GetRequiredService<BuildingBlocks.Messaging.DomainEvents.DomainEventSaveInterceptor>());

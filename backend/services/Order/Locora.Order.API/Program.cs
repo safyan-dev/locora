@@ -1,6 +1,6 @@
+using Locora.BuildingBlocks.Messaging;
 using Locora.Order.API.Extensions;
 using Locora.Order.API.Middleware;
-using Locora.BuildingBlocks.Messaging;
 using Locora.Order.Application;
 using Locora.Order.Infrastructure;
 using Serilog;

@@ -5,6 +5,8 @@ using Locora.Order.Application.Features.Orders.Dtos;
 using Locora.Order.Application.Features.Orders.Queries.GetMyOrders;
 using Locora.Order.Application.Features.Orders.Queries.GetOrderById;
 using Locora.Order.Application.Features.Orders.Queries.GetStoreOrders;
+using Locora.Order.Application.Features.Orders.Queries.ListOrders;
+using Locora.Order.Domain.Enums;
 using Locora.SharedKernel.Abstractions.CQRS;
 using Locora.SharedKernel.Results;
 using Microsoft.AspNetCore.Authorization;
@@ -34,6 +36,23 @@ public sealed class OrdersController(IDispatcher dispatcher) : ControllerBase
         return result.ToActionResult();
     }
 
+    [HttpGet("orders")]
+    [Authorize(Policy = AuthenticationExtensions.AdminPolicy)]
+    [ProducesResponseType(typeof(PagedResult<OrderSummaryDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListAll(
+        [FromQuery] OrderStatus? status,
+        [FromQuery] string? search,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        Result<PagedResult<OrderSummaryDto>> result = await dispatcher.QueryAsync(
+            new ListOrdersQuery(status, search, page, pageSize),
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
     [HttpGet("orders/{id:guid}")]
     [Authorize]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
@@ -56,7 +75,7 @@ public sealed class OrdersController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpGet("stores/{storeId:guid}/orders")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(PagedResult<OrderSummaryDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByStore(
         Guid storeId,
@@ -72,25 +91,25 @@ public sealed class OrdersController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpPatch("orders/{id:guid}/confirm")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
     public Task<IActionResult> Confirm(Guid id, CancellationToken cancellationToken) =>
         SendAsync(new ConfirmOrderCommand(id), cancellationToken);
 
     [HttpPatch("orders/{id:guid}/reject")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
     public Task<IActionResult> Reject(Guid id, CancellationToken cancellationToken) =>
         SendAsync(new RejectOrderCommand(id), cancellationToken);
 
     [HttpPatch("orders/{id:guid}/preparing")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
     public Task<IActionResult> Preparing(Guid id, CancellationToken cancellationToken) =>
         SendAsync(new MarkOrderAsPreparingCommand(id), cancellationToken);
 
     [HttpPatch("orders/{id:guid}/ready")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
     public Task<IActionResult> Ready(Guid id, CancellationToken cancellationToken) =>
         SendAsync(new MarkOrderAsReadyCommand(id), cancellationToken);

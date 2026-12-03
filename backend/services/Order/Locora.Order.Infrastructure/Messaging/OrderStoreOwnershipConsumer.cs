@@ -9,7 +9,8 @@ using Microsoft.Extensions.Logging;
 namespace Locora.Order.Infrastructure.Messaging;
 
 /// <summary>
-/// Store was created by the merchant service: record its owner for authorization.
+/// Keeps the local store projection current from merchant service events: who owns the
+/// store, whether it is open, and where the owning merchant sits in its lifecycle.
 /// </summary>
 internal sealed class OrderStoreOwnershipConsumer(
     RabbitMqConnectionManager connectionManager,
@@ -22,19 +23,63 @@ internal sealed class OrderStoreOwnershipConsumer(
 
     protected override Type EventType => typeof(StoreCreatedIntegrationEvent);
 
+    protected override string[] RoutingKeys =>
+    [
+        MessagingTopology.RoutingKeys.StoreCreated,
+        MessagingTopology.RoutingKeys.StoreActivated,
+        MessagingTopology.RoutingKeys.StoreClosed,
+        MessagingTopology.RoutingKeys.MerchantStatusChanged,
+    ];
+
     protected override async Task HandleAsync(IIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
-        var created = (StoreCreatedIntegrationEvent)integrationEvent;
-
         OrderDbContext dbContext = Services.GetRequiredService<OrderDbContext>();
 
-        bool exists = await dbContext.Set<OwnedStore>()
-            .AnyAsync(store => store.StoreId == created.StoreId, cancellationToken);
-
-        if (!exists)
+        if (integrationEvent is StoreCreatedIntegrationEvent created)
         {
-            dbContext.Add(new OwnedStore(created.StoreId, created.OwnerId));
+            bool exists = await dbContext.Set<OwnedStore>()
+                .AnyAsync(store => store.StoreId == created.StoreId, cancellationToken);
+
+            if (!exists)
+            {
+                dbContext.Add(new OwnedStore(created.StoreId, created.OwnerId));
+            }
         }
+        else if (integrationEvent is StoreActivatedIntegrationEvent activated)
+        {
+            await ApplyOpenStatusAsync(dbContext, activated.StoreId, true, cancellationToken);
+        }
+        else if (integrationEvent is StoreClosedIntegrationEvent closed)
+        {
+            await ApplyOpenStatusAsync(dbContext, closed.StoreId, false, cancellationToken);
+        }
+        else if (integrationEvent is MerchantStatusChangedIntegrationEvent statusChanged)
+        {
+            // OwnerId uniquely identifies the merchant (one merchant per owner), so every
+            // store projected for this owner belongs to the merchant whose status changed.
+            List<OwnedStore> stores = await dbContext.Set<OwnedStore>()
+                .Where(store => store.OwnerId == statusChanged.OwnerId)
+                .ToListAsync(cancellationToken);
+
+            foreach (OwnedStore store in stores)
+            {
+                store.UpdateMerchantStatus((OwnedMerchantStatus)statusChanged.Status);
+            }
+        }
+    }
+
+    private static async Task ApplyOpenStatusAsync(
+        OrderDbContext dbContext,
+        Guid storeId,
+        bool isOpen,
+        CancellationToken cancellationToken)
+    {
+        // Look up by StoreId: FindAsync would search the primary key, which is the row's
+        // own identifier, not the referenced store.
+        OwnedStore? store = await dbContext.Set<OwnedStore>()
+            .FirstOrDefaultAsync(store => store.StoreId == storeId, cancellationToken);
+
+        store?.UpdateOpenStatus(isOpen);
     }
 }
 

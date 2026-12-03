@@ -11,6 +11,9 @@ internal static class AuthenticationExtensions
     internal const string CourierPolicy = "Courier";
     internal const string AdminPolicy = "Admin";
 
+    /// <summary>Store staff that manages orders and catalogs: the merchant owner or an admin.</summary>
+    internal const string MerchantOrAdminPolicy = "MerchantOrAdmin";
+
     internal static IServiceCollection AddLocoraSecurity(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -46,7 +49,8 @@ internal static class AuthenticationExtensions
             .AddPolicy(CustomerPolicy, policy => policy.RequireRole("customer"))
             .AddPolicy(MerchantPolicy, policy => policy.RequireRole("merchant"))
             .AddPolicy(CourierPolicy, policy => policy.RequireRole("courier"))
-            .AddPolicy(AdminPolicy, policy => policy.RequireRole("admin"));
+            .AddPolicy(AdminPolicy, policy => policy.RequireRole("admin"))
+            .AddPolicy(MerchantOrAdminPolicy, policy => policy.RequireRole("merchant", "admin"));
 
         services.AddHttpContextAccessor();
         services.AddScoped<SharedKernel.Abstractions.Security.ICurrentUser, CurrentUser>();

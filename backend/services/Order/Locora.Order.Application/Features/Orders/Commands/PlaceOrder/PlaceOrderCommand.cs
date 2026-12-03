@@ -29,6 +29,7 @@ public sealed class PlaceOrderCommandHandler(
     ICartRepository carts,
     IOrderRepository orders,
     IProductCatalog productCatalog,
+    IStoreOwnershipValidator ownership,
     IDeliveryFeePolicy deliveryFees,
     IOrderNumberGenerator orderNumbers,
     ICurrentUser currentUser,
@@ -50,6 +51,21 @@ public sealed class PlaceOrderCommandHandler(
         if (cart.Items.Count == 0)
         {
             throw new DomainException("cart.empty", "An order cannot be placed from an empty cart.");
+        }
+
+        // A suspended merchant must not operate as an active merchant, so checkout re-checks
+        // the store even when every cart item was added while the merchant was active.
+        if (await ownership.IsSuspendedAsync(cart.StoreId, cancellationToken))
+        {
+            throw new DomainException(
+                "merchant.suspended",
+                "This store is not currently accepting orders.");
+        }
+
+        // The storefront may have closed since the items went into the cart.
+        if (!await ownership.IsOpenAsync(cart.StoreId, cancellationToken))
+        {
+            throw new DomainException("store.closed", "This store is currently closed.");
         }
 
         List<(Guid ProductId, string Name, decimal UnitPrice, int Quantity)> lines = [];

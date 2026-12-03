@@ -1,5 +1,6 @@
 using Locora.Order.Application.Abstractions;
 using Locora.Order.Application.Features.Orders.Dtos;
+using Locora.Order.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using OrderEntity = Locora.Order.Domain.Entities.Order;
 
@@ -18,6 +19,8 @@ internal sealed class OrderRepository(OrderDbContext dbContext) : IOrderReposito
     public async Task<(IReadOnlyList<OrderSummaryDto> Items, int TotalCount)> ListAsync(
         Guid? customerId,
         Guid? storeId,
+        OrderStatus? status,
+        string? search,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default)
@@ -32,6 +35,16 @@ internal sealed class OrderRepository(OrderDbContext dbContext) : IOrderReposito
         if (storeId.HasValue && storeId.Value != Guid.Empty)
         {
             query = query.Where(order => order.StoreId == storeId.Value);
+        }
+
+        if (status.HasValue)
+        {
+            query = query.Where(order => order.Status == status.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(order => EF.Functions.ILike(order.OrderNumber, $"%{search.Trim()}%"));
         }
 
         int total = await query.CountAsync(cancellationToken);

@@ -36,9 +36,15 @@ internal static class MerchantOrderAccess
         string userId = currentUser.UserId
             ?? throw new ForbiddenException("An authenticated merchant is required.");
 
+        // A suspended merchant must not operate as an active merchant, so its fulfilment
+        // flow (confirm/reject/preparing/ready) is frozen.
         return !await ownership.IsOwnedByAsync(order.StoreId, userId, cancellationToken)
             ? throw new ForbiddenException("You do not manage the store this order belongs to.")
-            : order;
+            : await ownership.IsSuspendedAsync(order.StoreId, cancellationToken)
+                ? throw new DomainException(
+                    "merchant.suspended",
+                    "A suspended merchant cannot manage orders.")
+                : order;
     }
 }
 

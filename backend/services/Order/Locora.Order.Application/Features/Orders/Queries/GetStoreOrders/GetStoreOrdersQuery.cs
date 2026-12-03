@@ -26,7 +26,9 @@ public sealed class GetStoreOrdersQueryHandler(
         string userId = currentUser.UserId
             ?? throw new ForbiddenException("An authenticated merchant is required.");
 
-        if (!await ownership.IsOwnedByAsync(query.StoreId, userId, cancellationToken))
+        // Admins see every store's orders.
+        if (!currentUser.IsInRole("admin")
+            && !await ownership.IsOwnedByAsync(query.StoreId, userId, cancellationToken))
         {
             throw new ForbiddenException("You do not manage this store.");
         }
@@ -35,7 +37,7 @@ public sealed class GetStoreOrdersQueryHandler(
         int pageSize = Math.Clamp(query.PageSize, 1, MaxPageSize);
 
         (IReadOnlyList<OrderSummaryDto> items, int total) =
-            await orders.ListAsync(null, query.StoreId, page, pageSize, cancellationToken);
+            await orders.ListAsync(null, query.StoreId, null, null, page, pageSize, cancellationToken);
 
         return new PagedResult<OrderSummaryDto>(items, page, pageSize, total);
     }

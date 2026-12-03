@@ -1,4 +1,5 @@
 using Locora.Order.Application.Features.Orders.Dtos;
+using Locora.Order.Domain.Enums;
 using OrderEntity = Locora.Order.Domain.Entities.Order;
 
 namespace Locora.Order.Application.Abstractions;
@@ -12,6 +13,8 @@ public interface IOrderRepository
     Task<(IReadOnlyList<OrderSummaryDto> Items, int TotalCount)> ListAsync(
         Guid? customerId,
         Guid? storeId,
+        OrderStatus? status,
+        string? search,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default);
