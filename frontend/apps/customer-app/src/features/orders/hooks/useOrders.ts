@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useAuth } from '@locora/auth'
+import { OrderStatus } from '@locora/types'
 import type { AddToCartRequest, Cart, PlaceOrderRequest, UpdateCartItemRequest } from '@locora/types'
 import {
   addGuestItem,
@@ -192,6 +193,8 @@ export function useMyOrders(page = 1, pageSize = 20) {
     queryKey: orderKeys.myOrders(page, pageSize),
     queryFn: () => fetchMyOrders(page, pageSize),
     enabled: isAuthenticated,
+    // Page flips keep the previous list on screen instead of collapsing to skeletons.
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -200,6 +203,19 @@ export function useOrder(orderId: string) {
     queryKey: orderKeys.order(orderId),
     queryFn: () => fetchOrder(orderId),
     enabled: Boolean(orderId),
+    // Keep the status badge current while the order is still moving through the kitchen;
+    // Rejected and Cancelled are final, so there is nothing left to wait for.
+    refetchInterval: (query) => {
+      const order = query.state.data
+
+      if (!order) {
+        return false
+      }
+
+      return order.status === OrderStatus.Rejected || order.status === OrderStatus.Cancelled
+        ? false
+        : 10_000
+    },
   })
 }
 

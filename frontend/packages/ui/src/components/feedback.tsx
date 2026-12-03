@@ -47,7 +47,12 @@ interface LoadingStateProps {
 export function LoadingState({ label = 'Loading…', className }: LoadingStateProps) {
   return (
     <div
-      className={cn('flex items-center justify-center gap-2 px-6 py-14 text-sm text-muted-foreground', className)}
+      className={cn(
+        // A stable minimum height keeps full-page swaps from collapsing the layout while
+        // the real content loads.
+        'flex min-h-[320px] items-center justify-center gap-2 px-6 py-14 text-sm text-muted-foreground',
+        className,
+      )}
       role="status"
       aria-live="polite"
     >

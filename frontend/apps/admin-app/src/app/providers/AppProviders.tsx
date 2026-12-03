@@ -12,7 +12,7 @@ export function AppProviders() {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <Toaster position="top-right" richColors />
+        <Toaster position="top-center" richColors />
         <AuthProvider>
           <RouterProvider router={router} />
         </AuthProvider>

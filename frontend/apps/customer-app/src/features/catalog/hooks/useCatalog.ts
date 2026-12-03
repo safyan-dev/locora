@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchCategories, fetchProduct, fetchStoreProducts, searchProducts } from '../api/catalog.api'
 
 export const catalogKeys = {
@@ -37,6 +37,9 @@ export function useStoreProducts(
     queryKey: catalogKeys.products(storeId, params.page ?? 1, params.categoryId, params.isAvailable),
     queryFn: () => fetchStoreProducts(storeId, params),
     enabled: Boolean(storeId),
+    // Keep the previous page/filter on screen while the next one loads, so grids never
+    // collapse into skeletons between page flips.
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -46,6 +49,7 @@ export function useProductSearch(storeId: string | undefined, search: string, pa
     queryKey: catalogKeys.search(storeId, search, page),
     queryFn: () => searchProducts(storeId ? { storeId, search, page } : { search, page }),
     enabled: search.trim().length > 0,
+    placeholderData: keepPreviousData,
   })
 }
 
