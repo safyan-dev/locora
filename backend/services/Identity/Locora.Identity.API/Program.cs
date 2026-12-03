@@ -45,3 +45,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+namespace Locora.Identity.API
+{
+    /// <summary>Entry-point marker for integration testing.</summary>
+    public sealed class IdentityApiMarker
+    {
+    }
+}

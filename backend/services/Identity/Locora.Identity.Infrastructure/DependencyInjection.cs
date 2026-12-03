@@ -1,3 +1,4 @@
+using Locora.Identity.Application.Abstractions;
 using Locora.SharedKernel.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -16,9 +17,15 @@ public static class DependencyInjection
 
         services.AddDbContext<IdentityDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(IdentityDbContext).Assembly.FullName)));
+            {
+                npgsql.MigrationsAssembly(typeof(IdentityDbContext).Assembly.FullName);
+                npgsql.EnableRetryOnFailure();
+            }));
 
         services.AddScoped<IUnitOfWork, Persistence.UnitOfWork>();
+        services.AddScoped<IUserRepository, Persistence.Repositories.UserRepository>();
+        services.AddSingleton<IPasswordHasher, Security.PasswordHasher>();
+        services.AddSingleton<ITokenService, Security.JwtTokenService>();
 
         return services;
     }

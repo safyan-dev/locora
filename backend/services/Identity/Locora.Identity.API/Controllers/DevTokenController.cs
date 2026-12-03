@@ -1,8 +1,5 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
+using Locora.Identity.Application.Abstractions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Locora.Identity.API.Controllers;
 
@@ -12,7 +9,7 @@ namespace Locora.Identity.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/identity/dev")]
-public sealed class DevTokenController(IConfiguration configuration, IHostEnvironment environment) : ControllerBase
+public sealed class DevTokenController(ITokenService tokens, IHostEnvironment environment) : ControllerBase
 {
     public sealed record DevTokenRequest(string Subject, string[] Roles, int ExpiresInMinutes = 60);
 
@@ -34,41 +31,11 @@ public sealed class DevTokenController(IConfiguration configuration, IHostEnviro
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "subject_required");
         }
 
-        string issuer = configuration["Jwt:Issuer"] ?? "locora";
-        string audience = configuration["Jwt:Audience"] ?? "locora-api";
-        string signingKey = configuration["Jwt:SigningKey"]
-            ?? throw new InvalidOperationException("Jwt:SigningKey is not configured.");
+        IssuedToken token = tokens.Issue(
+            request.Subject,
+            request.Roles,
+            lifetime: TimeSpan.FromMinutes(Math.Clamp(request.ExpiresInMinutes, 1, 1440)));
 
-        DateTime now = DateTime.UtcNow;
-        int minutes = Math.Clamp(request.ExpiresInMinutes, 1, 1440);
-
-        List<Claim> claims =
-        [
-            new(JwtRegisteredClaimNames.Sub, request.Subject),
-            new(ClaimTypes.NameIdentifier, request.Subject),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-        ];
-
-        foreach (string role in request.Roles ?? [])
-        {
-            claims.Add(new Claim("role", role));
-            claims.Add(new Claim(ClaimTypes.Role, role));
-        }
-
-        var credentials = new SigningCredentials(
-            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
-            SecurityAlgorithms.HmacSha256);
-
-        var token = new JwtSecurityToken(
-            issuer: issuer,
-            audience: audience,
-            claims: claims,
-            notBefore: now,
-            expires: now.AddMinutes(minutes),
-            signingCredentials: credentials);
-
-        string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
-
-        return Ok(new DevTokenResponse(accessToken, "Bearer", minutes * 60));
+        return Ok(new DevTokenResponse(token.AccessToken, token.TokenType, token.ExpiresInSeconds));
     }
 }
