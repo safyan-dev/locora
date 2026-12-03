@@ -54,6 +54,13 @@ public sealed class CreateProductCommandHandler(
             throw new ForbiddenException("You do not manage this store.");
         }
 
+        if (await ownership.IsSuspendedAsync(command.StoreId, cancellationToken))
+        {
+            throw new DomainException(
+                "merchant.suspended",
+                "A suspended merchant cannot manage this store's catalog.");
+        }
+
         if (!await categories.ExistsInStoreAsync(command.CategoryId, command.StoreId, cancellationToken))
         {
             throw new DomainException(

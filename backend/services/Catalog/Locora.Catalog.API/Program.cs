@@ -1,8 +1,8 @@
+using Locora.BuildingBlocks.Messaging;
 using Locora.Catalog.API.Extensions;
 using Locora.Catalog.API.Middleware;
 using Locora.Catalog.Application;
 using Locora.Catalog.Infrastructure;
-using Locora.BuildingBlocks.Messaging;
 using Serilog;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);

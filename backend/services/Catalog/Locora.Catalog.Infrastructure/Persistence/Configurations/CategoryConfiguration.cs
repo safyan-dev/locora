@@ -18,5 +18,12 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(category => category.CreatedAt).IsRequired();
 
         builder.HasIndex(category => category.StoreId);
+
+        // The store lives in the Merchant service; the local projection is the referential
+        // anchor, so the database itself rejects categories pointing at unknown stores.
+        builder.HasOne<OwnedStore>()
+            .WithMany()
+            .HasForeignKey(category => category.StoreId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -45,6 +45,13 @@ public sealed class ChangeProductAvailabilityCommandHandler(
             throw new ForbiddenException("You do not manage this store.");
         }
 
+        if (await ownership.IsSuspendedAsync(product.StoreId, cancellationToken))
+        {
+            throw new DomainException(
+                "merchant.suspended",
+                "A suspended merchant cannot manage this store's catalog.");
+        }
+
         product.ChangeAvailability(command.IsAvailable, timeProvider);
 
         return ProductDto.FromDomain(product);

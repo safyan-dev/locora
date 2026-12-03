@@ -20,7 +20,7 @@ public sealed class CategoriesController(IDispatcher dispatcher) : ControllerBas
     public sealed record UpdateCategoryRequest(string Name, string? Description);
 
     [HttpPost("stores/{storeId:guid}/categories")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(
         Guid storeId,
@@ -46,7 +46,7 @@ public sealed class CategoriesController(IDispatcher dispatcher) : ControllerBas
     }
 
     [HttpPut("categories/{id:guid}")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(
         Guid id,
@@ -63,7 +63,7 @@ public sealed class CategoriesController(IDispatcher dispatcher) : ControllerBas
     }
 
     [HttpDelete("categories/{id:guid}")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {

@@ -23,7 +23,10 @@ public static class DependencyInjection
         services.AddDbContext<CatalogDbContext>((serviceProvider, options) =>
         {
             options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(CatalogDbContext).Assembly.FullName));
+            {
+                npgsql.MigrationsAssembly(typeof(CatalogDbContext).Assembly.FullName);
+                npgsql.EnableRetryOnFailure();
+            });
 
             options.AddInterceptors(serviceProvider.GetRequiredService<DomainEventSaveInterceptor>());
         });

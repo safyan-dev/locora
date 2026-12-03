@@ -11,4 +11,10 @@ namespace Locora.Catalog.Application.Abstractions;
 public interface IStoreOwnershipValidator
 {
     Task<bool> IsOwnedByAsync(Guid storeId, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Answers "must this store's merchant be blocked from operating?". Suspended merchants
+    /// must not act as active merchants; admins bypass the check.
+    /// </summary>
+    Task<bool> IsSuspendedAsync(Guid storeId, CancellationToken cancellationToken = default);
 }

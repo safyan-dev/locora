@@ -40,8 +40,9 @@ internal sealed class ProductRepository(CatalogDbContext dbContext) : IProductRe
 
         if (!string.IsNullOrWhiteSpace(term))
         {
-            // Case-insensitive matching via PostgreSQL's ILIKE.
-            query = query.Where(product => EF.Functions.ILike(product.Name, $"%{term}%"));
+            // Case-insensitive matching: Npgsql translates the ordinal comparison to
+            // ILIKE, and the in-memory provider used by the tests evaluates it directly.
+            query = query.Where(product => product.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
         }
 
         int total = await query.CountAsync(cancellationToken);

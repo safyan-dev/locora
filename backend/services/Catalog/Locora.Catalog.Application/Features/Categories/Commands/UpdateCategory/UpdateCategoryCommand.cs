@@ -45,6 +45,13 @@ public sealed class UpdateCategoryCommandHandler(
             throw new ForbiddenException("You do not manage this store.");
         }
 
+        if (await ownership.IsSuspendedAsync(category.StoreId, cancellationToken))
+        {
+            throw new DomainException(
+                "merchant.suspended",
+                "A suspended merchant cannot manage this store's catalog.");
+        }
+
         category.Update(command.Name, command.Description);
 
         return CategoryDto.FromDomain(category);

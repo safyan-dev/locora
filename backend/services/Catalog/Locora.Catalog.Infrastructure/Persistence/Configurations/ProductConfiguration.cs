@@ -29,5 +29,12 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .WithMany()
             .HasForeignKey(product => product.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // The store lives in the Merchant service; the local projection is the referential
+        // anchor, so the database itself rejects products pointing at unknown stores.
+        builder.HasOne<OwnedStore>()
+            .WithMany()
+            .HasForeignKey(product => product.StoreId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

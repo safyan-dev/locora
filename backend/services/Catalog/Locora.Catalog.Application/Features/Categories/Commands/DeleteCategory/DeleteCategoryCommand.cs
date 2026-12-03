@@ -42,6 +42,13 @@ public sealed class DeleteCategoryCommandHandler(
             throw new ForbiddenException("You do not manage this store.");
         }
 
+        if (await ownership.IsSuspendedAsync(category.StoreId, cancellationToken))
+        {
+            throw new DomainException(
+                "merchant.suspended",
+                "A suspended merchant cannot manage this store's catalog.");
+        }
+
         (IReadOnlyList<ProductDto> items, _) =
             await products.SearchAsync(category.StoreId, category.Id, null, null, 1, 1, cancellationToken);
 

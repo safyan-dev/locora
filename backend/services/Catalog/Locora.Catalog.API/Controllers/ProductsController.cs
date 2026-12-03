@@ -34,7 +34,7 @@ public sealed class ProductsController(IDispatcher dispatcher) : ControllerBase
     public sealed record ChangeAvailabilityRequest(bool IsAvailable);
 
     [HttpPost("stores/{storeId:guid}/products")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(
         Guid storeId,
@@ -103,7 +103,7 @@ public sealed class ProductsController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpPut("products/{id:guid}")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(
         Guid id,
@@ -120,7 +120,7 @@ public sealed class ProductsController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpPatch("products/{id:guid}/availability")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> ChangeAvailability(
         Guid id,
@@ -137,7 +137,7 @@ public sealed class ProductsController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpDelete("products/{id:guid}")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {

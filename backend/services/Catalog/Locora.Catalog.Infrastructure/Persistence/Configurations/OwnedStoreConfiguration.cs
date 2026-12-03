@@ -15,5 +15,11 @@ internal sealed class OwnedStoreConfiguration : IEntityTypeConfiguration<OwnedSt
         builder.Property(store => store.OwnerId)
             .HasMaxLength(64)
             .IsRequired();
+
+        builder.Property(store => store.MerchantStatus)
+            .HasDefaultValue(OwnedMerchantStatus.Unknown);
+
+        builder.Property(store => store.IsOpen)
+            .HasDefaultValue(false);
     }
 }

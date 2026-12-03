@@ -45,6 +45,13 @@ public sealed class CreateCategoryCommandHandler(
             throw new ForbiddenException("You do not manage this store.");
         }
 
+        if (await ownership.IsSuspendedAsync(command.StoreId, cancellationToken))
+        {
+            throw new DomainException(
+                "merchant.suspended",
+                "A suspended merchant cannot manage this store's catalog.");
+        }
+
         var category = Category.Create(command.StoreId, command.Name, command.Description, timeProvider);
         categories.Add(category);
 
