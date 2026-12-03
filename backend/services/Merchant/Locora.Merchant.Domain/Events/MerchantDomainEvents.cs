@@ -12,6 +12,16 @@ public sealed record MerchantCreatedDomainEvent(
     public Guid EventId { get; } = Guid.NewGuid();
 }
 
+/// <summary>Raised only on an actual transition, so consumers can trust it as a change feed.</summary>
+public sealed record MerchantStatusChangedDomainEvent(
+    Guid MerchantId,
+    string OwnerId,
+    int Status,
+    DateTimeOffset OccurredAt) : IDomainEvent
+{
+    public Guid EventId { get; } = Guid.NewGuid();
+}
+
 public sealed record StoreCreatedDomainEvent(
     Guid StoreId,
     Guid MerchantId,
@@ -42,6 +52,15 @@ public sealed record StoreActivatedDomainEvent(
     Guid MerchantId,
     string Name,
     bool IsOpen,
+    DateTimeOffset OccurredAt) : IDomainEvent
+{
+    public Guid EventId { get; } = Guid.NewGuid();
+}
+
+public sealed record StoreClosedDomainEvent(
+    Guid StoreId,
+    Guid MerchantId,
+    string Name,
     DateTimeOffset OccurredAt) : IDomainEvent
 {
     public Guid EventId { get; } = Guid.NewGuid();

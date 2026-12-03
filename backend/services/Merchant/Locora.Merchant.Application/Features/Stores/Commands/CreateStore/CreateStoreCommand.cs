@@ -49,7 +49,11 @@ public sealed class CreateStoreCommandHandler(
         MerchantEntity merchant = await merchants.GetByIdAsync(command.MerchantId, cancellationToken)
             ?? throw new NotFoundException("merchant.not_found", "Merchant was not found.");
 
-        merchant.EnsureOwnedBy(currentUser.UserId);
+        // Admins manage every merchant; the owner check only binds actual merchants.
+        if (!currentUser.IsInRole("admin"))
+        {
+            merchant.EnsureOwnedBy(currentUser.UserId);
+        }
 
         var store = Store.Create(
             merchant,

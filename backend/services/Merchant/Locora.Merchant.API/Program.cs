@@ -1,8 +1,8 @@
+using Locora.BuildingBlocks.Messaging;
 using Locora.Merchant.API.Extensions;
 using Locora.Merchant.API.Middleware;
 using Locora.Merchant.Application;
 using Locora.Merchant.Infrastructure;
-using Locora.BuildingBlocks.Messaging;
 using Serilog;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);

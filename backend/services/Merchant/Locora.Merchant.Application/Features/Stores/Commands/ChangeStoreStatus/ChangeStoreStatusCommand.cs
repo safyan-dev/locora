@@ -2,6 +2,7 @@ using FluentValidation;
 using Locora.Merchant.Application.Abstractions;
 using Locora.Merchant.Application.Features.Stores.Dtos;
 using Locora.Merchant.Domain.Entities;
+using Locora.Merchant.Domain.Enums;
 using Locora.SharedKernel.Abstractions.CQRS;
 using Locora.SharedKernel.Abstractions.Security;
 using Locora.SharedKernel.Abstractions.Time;
@@ -41,7 +42,21 @@ public sealed class ChangeStoreStatusCommandHandler(
         MerchantEntity merchant = await merchants.GetByIdAsync(store.MerchantId, cancellationToken)
             ?? throw new NotFoundException("merchant.not_found", "Merchant was not found.");
 
-        merchant.EnsureOwnedBy(currentUser.UserId);
+        // Admins manage every store; the owner check only binds actual merchants.
+        bool isAdmin = currentUser.IsInRole("admin");
+        if (!isAdmin)
+        {
+            merchant.EnsureOwnedBy(currentUser.UserId);
+        }
+
+        // A suspended merchant must not operate as an active merchant, including flipping
+        // its storefront open/closed. Admins keep platform override.
+        if (!isAdmin && merchant.Status == MerchantStatus.Suspended)
+        {
+            throw new DomainException(
+                "merchant.suspended",
+                "A suspended merchant cannot change its store status.");
+        }
 
         store.ChangeStatus(command.IsOpen, timeProvider);
 

@@ -29,6 +29,28 @@ internal sealed class MerchantCreatedDomainEventHandler(
     }
 }
 
+internal sealed class MerchantStatusChangedDomainEventHandler(
+    IOutboxWriter outbox,
+    ICorrelationContext correlation) : IDomainEventHandler<MerchantStatusChangedDomainEvent>
+{
+    public Task HandleAsync(MerchantStatusChangedDomainEvent domainEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+
+        outbox.Enqueue(new MerchantStatusChangedIntegrationEvent
+        {
+            EventId = domainEvent.EventId,
+            OccurredAt = domainEvent.OccurredAt,
+            CorrelationId = correlation.CorrelationId,
+            MerchantId = domainEvent.MerchantId,
+            OwnerId = domainEvent.OwnerId,
+            Status = domainEvent.Status,
+        });
+
+        return Task.CompletedTask;
+    }
+}
+
 internal sealed class StoreCreatedDomainEventHandler(
     IOutboxWriter outbox,
     ICorrelationContext correlation) : IDomainEventHandler<StoreCreatedDomainEvent>
@@ -97,6 +119,28 @@ internal sealed class StoreActivatedDomainEventHandler(
             MerchantId = domainEvent.MerchantId,
             Name = domainEvent.Name,
             IsOpen = domainEvent.IsOpen,
+        });
+
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class StoreClosedDomainEventHandler(
+    IOutboxWriter outbox,
+    ICorrelationContext correlation) : IDomainEventHandler<StoreClosedDomainEvent>
+{
+    public Task HandleAsync(StoreClosedDomainEvent domainEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+
+        outbox.Enqueue(new StoreClosedIntegrationEvent
+        {
+            EventId = domainEvent.EventId,
+            OccurredAt = domainEvent.OccurredAt,
+            CorrelationId = correlation.CorrelationId,
+            StoreId = domainEvent.StoreId,
+            MerchantId = domainEvent.MerchantId,
+            Name = domainEvent.Name,
         });
 
         return Task.CompletedTask;

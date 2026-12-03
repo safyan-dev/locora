@@ -49,7 +49,7 @@ public sealed class StoresController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(StoreDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(
         Guid id,
@@ -73,7 +73,7 @@ public sealed class StoresController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpPatch("{id:guid}/status")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(StoreDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> ChangeStatus(
         Guid id,

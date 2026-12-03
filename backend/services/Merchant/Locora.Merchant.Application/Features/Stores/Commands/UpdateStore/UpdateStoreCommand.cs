@@ -52,7 +52,11 @@ public sealed class UpdateStoreCommandHandler(
         MerchantEntity merchant = await merchants.GetByIdAsync(store.MerchantId, cancellationToken)
             ?? throw new NotFoundException("merchant.not_found", "Merchant was not found.");
 
-        merchant.EnsureOwnedBy(currentUser.UserId);
+        // Admins manage every store; the owner check only binds actual merchants.
+        if (!currentUser.IsInRole("admin"))
+        {
+            merchant.EnsureOwnedBy(currentUser.UserId);
+        }
 
         store.Update(
             command.Name,

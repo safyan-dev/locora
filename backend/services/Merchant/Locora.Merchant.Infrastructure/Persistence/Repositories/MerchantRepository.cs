@@ -17,14 +17,15 @@ public sealed class MerchantRepository(MerchantDbContext dbContext) : IMerchantR
     public Task<bool> ExistsForOwnerAsync(string ownerId, CancellationToken cancellationToken = default) =>
         dbContext.Merchants.AnyAsync(merchant => merchant.OwnerId == ownerId, cancellationToken);
 
-    public async Task<(IReadOnlyList<MerchantDto> Items, int TotalCount)> GetActiveAsync(
+    public async Task<(IReadOnlyList<MerchantDto> Items, int TotalCount)> ListAsync(
         int page,
         int pageSize,
+        MerchantStatus? status,
         CancellationToken cancellationToken = default)
     {
         IOrderedQueryable<MerchantEntity> query = dbContext.Merchants
             .AsNoTracking()
-            .Where(merchant => merchant.Status == MerchantStatus.Active)
+            .Where(merchant => status == null || merchant.Status == status)
             .OrderBy(merchant => merchant.Name);
 
         int total = await query.CountAsync(cancellationToken);

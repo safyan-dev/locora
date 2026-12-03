@@ -128,12 +128,21 @@ public sealed class Merchant : Locora.SharedKernel.Domain.AggregateRoot
 
         Status = MerchantStatus.Active;
         UpdatedAt = timeProvider.UtcNow;
+
+        Raise(new MerchantStatusChangedDomainEvent(Id, OwnerId, (int)Status, UpdatedAt));
     }
 
     public void Suspend(IDateTimeProvider timeProvider)
     {
+        if (Status == MerchantStatus.Suspended)
+        {
+            return;
+        }
+
         Status = MerchantStatus.Suspended;
         UpdatedAt = timeProvider.UtcNow;
+
+        Raise(new MerchantStatusChangedDomainEvent(Id, OwnerId, (int)Status, UpdatedAt));
     }
 
     /// <summary>Sets the storefront cover. Kept out of Create so the API contract stays stable.</summary>

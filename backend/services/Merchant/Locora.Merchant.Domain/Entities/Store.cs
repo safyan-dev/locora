@@ -145,12 +145,21 @@ public sealed class Store : Locora.SharedKernel.Domain.AggregateRoot
 
     public void ChangeStatus(bool isOpen, IDateTimeProvider timeProvider)
     {
+        if (IsOpen == isOpen)
+        {
+            return;
+        }
+
         IsOpen = isOpen;
         UpdatedAt = timeProvider.UtcNow;
 
         if (isOpen)
         {
             Raise(new StoreActivatedDomainEvent(Id, MerchantId, Name, isOpen, UpdatedAt));
+        }
+        else
+        {
+            Raise(new StoreClosedDomainEvent(Id, MerchantId, Name, UpdatedAt));
         }
     }
 }

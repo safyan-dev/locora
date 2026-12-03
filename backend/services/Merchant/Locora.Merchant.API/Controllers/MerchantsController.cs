@@ -1,4 +1,5 @@
 using Locora.Merchant.API.Extensions;
+using Locora.Merchant.Application.Features.Merchants.Commands.ChangeMerchantStatus;
 using Locora.Merchant.Application.Features.Merchants.Commands.CreateMerchant;
 using Locora.Merchant.Application.Features.Merchants.Commands.UpdateMerchant;
 using Locora.Merchant.Application.Features.Merchants.Dtos;
@@ -37,7 +38,7 @@ public sealed class MerchantsController(IDispatcher dispatcher) : ControllerBase
         string? ImageUrl);
 
     [HttpPost]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(MerchantDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(
         [FromBody] CreateMerchantRequest request,
@@ -62,11 +63,16 @@ public sealed class MerchantsController(IDispatcher dispatcher) : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<MerchantDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> List(
+        [FromQuery] MerchantStatus? status,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        Result<PagedResult<MerchantDto>> result = await dispatcher.QueryAsync(new GetMerchantsQuery(page, pageSize), cancellationToken);
+        // Non-admins are forced to Active inside the query; admins may filter any status.
+        Result<PagedResult<MerchantDto>> result = await dispatcher.QueryAsync(
+            new GetMerchantsQuery(status, page, pageSize),
+            cancellationToken);
+
         return result.ToActionResult();
     }
 
@@ -89,7 +95,7 @@ public sealed class MerchantsController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(MerchantDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(
         Guid id,
@@ -112,8 +118,28 @@ public sealed class MerchantsController(IDispatcher dispatcher) : ControllerBase
         return result.ToActionResult();
     }
 
+    public sealed record ChangeMerchantStatusRequest(MerchantStatus Status);
+
+    /// <summary>Platform review: activate a Pending merchant or suspend it. Admins only.</summary>
+    [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = AuthenticationExtensions.AdminPolicy)]
+    [ProducesResponseType(typeof(MerchantDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ChangeStatus(
+        Guid id,
+        [FromBody] ChangeMerchantStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<MerchantDto> result = await dispatcher.SendAsync(
+            new ChangeMerchantStatusCommand(id, request.Status),
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
     [HttpPost("{id:guid}/stores")]
-    [Authorize(Policy = AuthenticationExtensions.MerchantPolicy)]
+    [Authorize(Policy = AuthenticationExtensions.MerchantOrAdminPolicy)]
     [ProducesResponseType(typeof(StoreDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> CreateStore(
         Guid id,

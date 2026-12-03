@@ -23,7 +23,10 @@ public static class DependencyInjection
         services.AddDbContext<MerchantDbContext>((serviceProvider, options) =>
         {
             options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(MerchantDbContext).Assembly.FullName));
+            {
+                npgsql.MigrationsAssembly(typeof(MerchantDbContext).Assembly.FullName);
+                npgsql.EnableRetryOnFailure();
+            });
 
             options.AddInterceptors(serviceProvider.GetRequiredService<DomainEventSaveInterceptor>());
         });
