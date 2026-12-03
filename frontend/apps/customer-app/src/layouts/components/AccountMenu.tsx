@@ -68,7 +68,8 @@ export function AccountMenu() {
         <DropdownMenuItem
           onClick={() => {
             signOut()
-            void navigate(routes.login)
+            // Signed-out shoppers return to the storefront, not a dead-end login page.
+            void navigate(routes.home)
           }}
         >
           <LogOut className="size-4" />

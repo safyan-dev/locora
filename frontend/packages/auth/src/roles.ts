@@ -14,8 +14,13 @@ export const roleOptions = [
   { value: Roles.Admin, label: 'Admin' },
 ] as const
 
-/** Roles that operate the platform rather than shop on it. */
-export const staffRoleOptions = roleOptions.filter((option) => option.value !== Roles.Customer)
+/** Roles that operate the platform rather than shop on it: admins manage everything,
+ * merchants run their stores, couriers run their deliveries. */
+export const staffRoleOptions = [
+  { value: Roles.Admin, label: 'Admin' },
+  { value: Roles.Merchant, label: 'Merchant' },
+  { value: Roles.Courier, label: 'Courier' },
+] as const
 
 export function hasRole(roles: readonly string[], required: string | readonly string[]): boolean {
   const wanted = Array.isArray(required) ? required : [required]

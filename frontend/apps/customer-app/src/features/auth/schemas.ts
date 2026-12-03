@@ -5,10 +5,23 @@ import { z } from 'zod'
  * in the admin app, and the services enforce the same boundary.
  */
 export const loginSchema = z.object({
-  subject: z.string().trim().min(1, 'A subject identifier is required'),
+  email: z.string().trim().min(1, 'An email address is required').email('Enter a valid email address'),
+  password: z.string().min(1, 'A password is required'),
 })
 
 export type LoginValues = z.infer<typeof loginSchema>
+
+/** New accounts are created with the customer role; the server owns the role assignment. */
+export const signupSchema = z.object({
+  displayName: z.string().trim().max(80, 'Keep the name under 80 characters').optional(),
+  email: z.string().trim().min(1, 'An email address is required').email('Enter a valid email address'),
+  password: z
+    .string()
+    .min(8, 'Use at least 8 characters')
+    .max(128, 'Keep the password under 128 characters'),
+})
+
+export type SignupValues = z.infer<typeof signupSchema>
 
 /** Mirrors PlaceOrderCommand: address required, notes optional, fee not client-controlled. */
 export const checkoutSchema = z.object({

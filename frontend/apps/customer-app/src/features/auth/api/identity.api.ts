@@ -1,7 +1,12 @@
-import type { DevTokenRequest, DevTokenResponse } from '@locora/types'
+import type { AuthResponse, LoginRequest, RegisterRequest } from '@locora/types'
 import { post } from '@/lib/http'
 
-/** Development-only: the Identity service issues tokens here when running Development. */
-export function requestDevToken(request: DevTokenRequest): Promise<DevTokenResponse> {
-  return post<DevTokenResponse, DevTokenRequest>('/api/identity/dev/token', request)
+/** Credential sign-in against the Identity service. */
+export function loginWithCredentials(request: LoginRequest): Promise<AuthResponse> {
+  return post<AuthResponse, LoginRequest>('/api/identity/auth/login', request)
+}
+
+/** Creates a customer account and signs the caller in. */
+export function registerAccount(request: RegisterRequest): Promise<AuthResponse> {
+  return post<AuthResponse, RegisterRequest>('/api/identity/auth/register', request)
 }
