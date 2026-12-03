@@ -9,6 +9,7 @@ import { applyServerErrors, FormError, TextField } from '@locora/forms'
 import { cn, formatCurrency } from '@locora/utils'
 import { Button, ErrorState, LoadingState } from '@locora/ui'
 import { useCart, useMergeGuestCart, usePlaceOrder } from '@/features/orders/hooks/useOrders'
+import { celebrateOrderPlaced } from '@/lib/celebrate'
 import { routes } from '@/app/router/routes'
 import { readDeliveryAddress } from '@/lib/deliveryAddress'
 import { readGuestItems } from '@/lib/guestCart'
@@ -171,6 +172,7 @@ export function CheckoutPage() {
       },
       {
         onSuccess: (order) => {
+          celebrateOrderPlaced()
           toast.success(`Order ${order.orderNumber} placed`)
           void navigate(`/orders/${order.id}`, { state: { justPlaced: true } })
         },

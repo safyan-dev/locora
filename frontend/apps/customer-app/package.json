@@ -12,25 +12,27 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@hookform/resolvers": "^5.2.2",
     "@locora/api-client": "workspace:*",
     "@locora/auth": "workspace:*",
+    "@locora/config": "workspace:*",
+    "@locora/forms": "workspace:*",
     "@locora/types": "workspace:*",
     "@locora/ui": "workspace:*",
     "@locora/utils": "workspace:*",
     "@tanstack/react-query": "^5.90.2",
+    "canvas-confetti": "^1.9.4",
     "lucide-react": "^0.552.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.65.0",
     "react-router-dom": "^7.18.7",
     "sonner": "^2.0.7",
-    "@locora/config": "workspace:*",
-    "react-hook-form": "^7.65.0",
-    "zod": "^4.1.13",
-    "@hookform/resolvers": "^5.2.2",
-    "@locora/forms": "workspace:*"
+    "zod": "^4.1.13"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.16",
+    "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

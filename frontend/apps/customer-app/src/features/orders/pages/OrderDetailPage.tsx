@@ -3,8 +3,8 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
-import { cn, formatCurrency, formatDateTime } from '@locora/utils'
-import { DeliveryStatus, deliveryStatusLabels, type DeliveryStatusHistory, OrderStatus } from '@locora/types'
+import { formatCurrency, formatDateTime } from '@locora/utils'
+import { DeliveryStatus, OrderStatus } from '@locora/types'
 import {
   Button,
   ConfirmDialog,
@@ -17,6 +17,7 @@ import {
 } from '@locora/ui'
 import { useCancelOrder, useOrder } from '../hooks/useOrders'
 import { useOrderDelivery } from '../hooks/useOrderDelivery'
+import { OrderTrackingTimeline } from '../components/OrderTrackingTimeline'
 
 export function OrderDetailPage() {
   const { orderId = '' } = useParams()
@@ -85,8 +86,11 @@ export function OrderDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         {justPlaced ? (
-          <div className="flex items-start gap-3 rounded-control border border-success/40 bg-success/10 p-4 lg:col-span-2" role="status">
-            <CheckCircle2 className="mt-0.5 size-5 text-success" aria-hidden />
+          <div
+            className="success-pop flex items-start gap-3 rounded-control border border-success/40 bg-success/10 p-4 lg:col-span-2"
+            role="status"
+          >
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
             <div>
               <p className="font-medium">Order placed</p>
               <p className="text-sm text-muted-foreground">
@@ -179,6 +183,25 @@ export function OrderDetailPage() {
                 <div>
                   <DeliveryStatusBadge status={delivery.data.status} />
 
+                  {delivery.data.courierName ? (
+                    <div className="mt-3 rounded-control border border-border bg-muted/40 p-3">
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        Your courier
+                      </p>
+                      <p className="mt-0.5 text-sm font-medium">{delivery.data.courierName}</p>
+                      <a
+                        href={`tel:${delivery.data.courierPhoneNumber ?? ''}`}
+                        className="text-sm text-primary hover:underline"
+                      >
+                        {delivery.data.courierPhoneNumber}
+                      </a>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      A courier will be assigned once the order is ready to go out.
+                    </p>
+                  )}
+
                   {delivery.data.status === DeliveryStatus.Delivered ? (
                     <p className="mt-2 text-sm text-muted-foreground">
                       Delivered {formatDateTime(delivery.data.deliveredAt)}
@@ -189,7 +212,7 @@ export function OrderDetailPage() {
                     </p>
                   )}
 
-                  <DeliveryTimeline history={delivery.data.history} />
+                  <OrderTrackingTimeline order={data} delivery={delivery.data} />
                 </div>
               )}
             </div>
@@ -200,50 +223,3 @@ export function OrderDetailPage() {
   )
 }
 
-/** Vertical status timeline, newest first. The current status gets the accent dot. */
-function DeliveryTimeline({ history }: { history: DeliveryStatusHistory[] }) {
-  if (history.length === 0) {
-    return null
-  }
-
-  const entries = [...history].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  )
-
-  return (
-    <ol className="mt-4 space-y-0">
-      {entries.map((entry, index) => {
-        const isLatest = index === 0
-
-        return (
-          <li key={entry.id} className="relative flex gap-3 pb-4 last:pb-0">
-            {index < entries.length - 1 ? (
-              <span
-                className="absolute left-[5px] top-4 h-full w-px bg-border"
-                aria-hidden
-              />
-            ) : null}
-
-            <span
-              className={cn(
-                'relative z-10 mt-1 size-[11px] shrink-0 rounded-full border-2 bg-background',
-                isLatest ? 'border-primary' : 'border-border',
-              )}
-              aria-hidden
-            />
-
-            <div className="min-w-0">
-              <p className={cn('text-sm', isLatest ? 'font-medium' : 'text-muted-foreground')}>
-                {deliveryStatusLabels[entry.status]}
-              </p>
-              <p className="text-xs text-muted-foreground">{formatDateTime(entry.createdAt)}</p>
-              {entry.notes ? (
-                <p className="mt-0.5 text-xs text-muted-foreground">{entry.notes}</p>
-              ) : null}
-            </div>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
