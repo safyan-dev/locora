@@ -1,9 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { RegisterCourierRequest } from '@locora/types'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
+import type { RegisterCourierRequest, UpdateCourierProfileRequest } from '@locora/types'
 import {
   assignCourier,
+  fetchCouriers,
   fetchDelivery,
   fetchDeliveryByOrder,
+  fetchDeliveries,
+  fetchMyCourier,
   fetchMyDeliveries,
   markDelivered,
   markFailed,
@@ -11,10 +14,14 @@ import {
   markPickedUp,
   registerCourier,
   setCourierAvailability,
+  updateCourierProfile,
 } from '../api/deliveries.api'
 
 export const deliveryKeys = {
   mine: ['admin', 'deliveries', 'mine'] as const,
+  profile: ['admin', 'couriers', 'me'] as const,
+  list: (page: number) => ['admin', 'deliveries', 'list', page] as const,
+  couriers: ['admin', 'couriers', 'list'] as const,
   detail: (deliveryId: string) => ['admin', 'deliveries', 'detail', deliveryId] as const,
   byOrder: (orderId: string) => ['admin', 'deliveries', 'by-order', orderId] as const,
 }
@@ -24,7 +31,29 @@ export function useRegisterCourier() {
 
   return useMutation({
     mutationFn: (request: RegisterCourierRequest) => registerCourier(request),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: deliveryKeys.mine }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: deliveryKeys.profile })
+      void queryClient.invalidateQueries({ queryKey: deliveryKeys.mine })
+    },
+  })
+}
+
+/** Null when this account has no courier profile yet — the page offers registration. */
+export function useMyCourier(enabled: boolean) {
+  return useQuery({
+    queryKey: deliveryKeys.profile,
+    queryFn: fetchMyCourier,
+    enabled,
+    retry: false,
+  })
+}
+
+export function useUpdateCourierProfile() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (request: UpdateCourierProfileRequest) => updateCourierProfile(request),
+    onSuccess: (courier) => queryClient.setQueryData(deliveryKeys.profile, courier),
   })
 }
 
@@ -33,7 +62,8 @@ export function useCourierAvailability() {
 
   return useMutation({
     mutationFn: (isAvailable: boolean) => setCourierAvailability(isAvailable),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: deliveryKeys.mine }),
+    // The PATCH echoes the updated profile, so the switch stays server-driven.
+    onSuccess: (courier) => queryClient.setQueryData(deliveryKeys.profile, courier),
   })
 }
 
@@ -41,6 +71,25 @@ export function useMyDeliveries(enabled: boolean) {
   return useQuery({
     queryKey: deliveryKeys.mine,
     queryFn: fetchMyDeliveries,
+    enabled,
+    retry: false,
+  })
+}
+
+/** Server-paged platform-wide delivery list for dispatch. Admin only. */
+export function useAdminDeliveries(page: number) {
+  return useQuery({
+    queryKey: deliveryKeys.list(page),
+    queryFn: () => fetchDeliveries(page),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Every registered courier, for dispatch. Admin only. */
+export function useCouriers(enabled: boolean) {
+  return useQuery({
+    queryKey: deliveryKeys.couriers,
+    queryFn: fetchCouriers,
     enabled,
     retry: false,
   })
@@ -69,6 +118,7 @@ export function useDeliveryActions(deliveryId: string) {
   const onSuccess = () => {
     void queryClient.invalidateQueries({ queryKey: deliveryKeys.detail(deliveryId) })
     void queryClient.invalidateQueries({ queryKey: deliveryKeys.mine })
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'deliveries', 'list'] })
   }
 
   return {

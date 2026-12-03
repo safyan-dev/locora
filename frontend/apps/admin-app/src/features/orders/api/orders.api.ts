@@ -1,6 +1,27 @@
-import type { Order, OrderSummary, PagedResult } from '@locora/types'
+import type { Order, OrderStatus, OrderSummary, PagedResult } from '@locora/types'
 import { api } from '@/lib/api'
 import { patch } from '@/lib/http'
+
+/** Platform-wide order list. Admin only — the API rejects every other role. */
+export async function fetchOrders(
+  params: {
+    page?: number | undefined
+    pageSize?: number | undefined
+    status?: OrderStatus | null | undefined
+    search?: string | undefined
+  } = {},
+): Promise<PagedResult<OrderSummary>> {
+  const response = await api.get<PagedResult<OrderSummary>>('/api/orders', {
+    params: {
+      page: params.page ?? 1,
+      pageSize: params.pageSize ?? 20,
+      ...(params.status ? { status: params.status } : {}),
+      ...(params.search ? { search: params.search } : {}),
+    },
+  })
+
+  return response.data
+}
 
 export async function fetchStoreOrders(
   storeId: string,

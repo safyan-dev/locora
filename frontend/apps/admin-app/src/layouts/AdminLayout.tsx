@@ -1,15 +1,10 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import { useAuth, Roles } from '@locora/auth'
+import { useAuth } from '@locora/auth'
 import { useRouteTitle } from '@/lib/pageTitle'
 import { AdminHeader } from './components/AdminHeader'
 import { AdminSidebar } from './components/AdminSidebar'
-import {
-  adminNavItems,
-  courierOnlyLabels,
-  merchantOnlyLabels,
-  type NavItem,
-} from './components/adminNav'
+import { adminNavItems } from './components/adminNav'
 
 /** Operations console shell: grouped sidebar, contextual header, scrollable content area. */
 export function AdminLayout() {
@@ -18,21 +13,9 @@ export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   useRouteTitle()
 
-  // Role-gated groups: the API enforces the same rules, so hide what cannot be used.
-  const canManageMerchant = hasRole([Roles.Merchant, Roles.Admin])
-  const canDeliver = hasRole([Roles.Courier, Roles.Admin])
-
-  const items: NavItem[] = adminNavItems.filter((item) => {
-    if (merchantOnlyLabels.has(item.label)) {
-      return canManageMerchant
-    }
-
-    if (courierOnlyLabels.has(item.label)) {
-      return canDeliver
-    }
-
-    return true
-  })
+  // Three console roles: admins see everything, merchants their store operations, couriers
+  // their deliveries. The API enforces the same rules.
+  const items = adminNavItems.filter((item) => item.roles.some((role) => hasRole([role])))
 
   return (
     <div className="flex min-h-screen bg-background">

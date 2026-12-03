@@ -1,6 +1,6 @@
 import { Bell, ChevronDown, Menu, Settings, LogOut, UserRound } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth } from '@locora/auth'
+import { useAuth, Roles } from '@locora/auth'
 import { formatDateTime } from '@locora/utils'
 import {
   Button,
@@ -13,7 +13,7 @@ import {
   ThemeToggle,
 } from '@locora/ui'
 import { routes } from '@/app/router/routes'
-import { useMerchantOrderFeed } from '@/features/orders/hooks/useMerchantOrderFeed'
+import { useAdminOrderFeed, useMerchantOrderFeed } from '@/features/orders/hooks/useMerchantOrderFeed'
 
 const sectionLabels: Array<{ prefix: string; group: string; page: string }> = [
   { prefix: '/merchants/', group: 'Merchants & Stores', page: 'Merchant' },
@@ -46,7 +46,6 @@ export function AdminHeader({ onOpenMobileNav }: AdminHeaderProps) {
   const { subject, roles, signOut } = useAuth()
   const navigate = useNavigate()
   const breadcrumbs = useBreadcrumbs()
-  const feed = useMerchantOrderFeed()
 
   return (
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6">
@@ -80,53 +79,7 @@ export function AdminHeader({ onOpenMobileNav }: AdminHeaderProps) {
       <div className="ml-auto flex items-center gap-1">
         <ThemeToggle />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="icon" variant="ghost" className="relative" aria-label="Notifications">
-              <Bell className="size-5" />
-              {feed.pending.length > 0 ? (
-                <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-pill bg-primary text-2xs font-semibold text-primary-foreground">
-                  {feed.pending.length > 9 ? '9+' : feed.pending.length}
-                </span>
-              ) : null}
-            </Button>
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent align="end" className="w-80">
-            <DropdownMenuLabel>Orders awaiting confirmation</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-
-            {feed.error ? (
-              <p className="px-2 py-3 text-sm text-muted-foreground">
-                The order feed is unavailable right now.
-              </p>
-            ) : feed.pending.length === 0 ? (
-              <p className="px-2 py-3 text-sm text-muted-foreground">
-                Nothing needs attention. New orders appear here.
-              </p>
-            ) : (
-              feed.pending.slice(0, 5).map((order) => (
-                <DropdownMenuItem key={order.id} asChild>
-                  <Link to={`/orders/${order.id}`} className="flex flex-col items-start gap-0.5">
-                    <span className="font-medium">{order.orderNumber}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDateTime(order.createdAt)}
-                    </span>
-                  </Link>
-                </DropdownMenuItem>
-              ))
-            )}
-
-            {feed.pending.length > 5 ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to={routes.orders}>View all orders</Link>
-                </DropdownMenuItem>
-              </>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <HeaderBell />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -171,5 +124,80 @@ export function AdminHeader({ onOpenMobileNav }: AdminHeaderProps) {
         </DropdownMenu>
       </div>
     </header>
+  )
+}
+
+/** Pending-order bell: admins see the platform feed, merchants their stores', couriers none. */
+function HeaderBell() {
+  const { hasRole } = useAuth()
+
+  // Both feeds self-disable outside their role, so the hook order never depends on data.
+  const adminFeed = useAdminOrderFeed()
+  const merchantFeed = useMerchantOrderFeed()
+
+  if (hasRole([Roles.Admin])) {
+    return <BellMenu feed={adminFeed} />
+  }
+
+  if (hasRole([Roles.Merchant])) {
+    return <BellMenu feed={merchantFeed} />
+  }
+
+  return null
+}
+
+function BellMenu({
+  feed,
+}: {
+  feed: { pending: Array<{ id: string; orderNumber: string; createdAt: string }>; error: unknown }
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" variant="ghost" className="relative" aria-label="Notifications">
+          <Bell className="size-5" />
+          {feed.pending.length > 0 ? (
+            <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-pill bg-primary text-2xs font-semibold text-primary-foreground">
+              {feed.pending.length > 9 ? '9+' : feed.pending.length}
+            </span>
+          ) : null}
+        </Button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align="end" className="w-80">
+        <DropdownMenuLabel>Orders awaiting confirmation</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+
+        {feed.error ? (
+          <p className="px-2 py-3 text-sm text-muted-foreground">
+            The order feed is unavailable right now.
+          </p>
+        ) : feed.pending.length === 0 ? (
+          <p className="px-2 py-3 text-sm text-muted-foreground">
+            Nothing needs attention. New orders appear here.
+          </p>
+        ) : (
+          feed.pending.slice(0, 5).map((order) => (
+            <DropdownMenuItem key={order.id} asChild>
+              <Link to={`/orders/${order.id}`} className="flex flex-col items-start gap-0.5">
+                <span className="font-medium">{order.orderNumber}</span>
+                <span className="text-xs text-muted-foreground">
+                  {formatDateTime(order.createdAt)}
+                </span>
+              </Link>
+            </DropdownMenuItem>
+          ))
+        )}
+
+        {feed.pending.length > 5 ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to={routes.orders}>View all orders</Link>
+            </DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

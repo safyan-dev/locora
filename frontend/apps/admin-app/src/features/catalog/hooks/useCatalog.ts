@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   CreateCategoryRequest,
   CreateProductRequest,
@@ -39,6 +39,7 @@ export function useStoreProducts(
     queryKey: catalogKeys.products(storeId, params.page ?? 1, params.categoryId),
     queryFn: () => fetchStoreProducts(storeId, params),
     enabled: Boolean(storeId),
+    placeholderData: keepPreviousData,
   })
 }
 

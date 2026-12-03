@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useAuth, Roles } from '@locora/auth'
 import { OrderStatus, type Merchant, type OrderSummary, type Store } from '@locora/types'
 import { useMerchantStores, useMyMerchant } from '@/features/merchants/hooks/useMerchants'
-import { fetchStoreOrders } from '../api/orders.api'
+import { fetchOrders, fetchStoreOrders } from '../api/orders.api'
 
 interface MerchantOrderFeed {
   merchant: Merchant | undefined
@@ -57,5 +57,77 @@ export function useMerchantOrderFeed(): MerchantOrderFeed {
       void stores.refetch()
       void storeOrders.refetch()
     },
+  }
+}
+
+interface AdminOrderFeed {
+  orders: OrderSummary[]
+  pending: OrderSummary[]
+  isLoading: boolean
+  error: unknown
+  refetch: () => void
+}
+
+/**
+ * Platform-wide order feed for admins: one request for the latest 100 orders across every
+ * store. The dashboard and the header's notifications menu share this query.
+ */
+export function useAdminOrderFeed(): AdminOrderFeed {
+  const { hasRole } = useAuth()
+
+  const allOrders = useQuery({
+    queryKey: ['admin', 'orders', 'feed'] as const,
+    queryFn: () => fetchOrders({ page: 1, pageSize: 100 }),
+    enabled: hasRole([Roles.Admin]),
+  })
+
+  const orders = useMemo(
+    () => allOrders.data?.items ?? [],
+    [allOrders.data],
+  )
+
+  return {
+    orders,
+    pending: orders.filter((order) => order.status === OrderStatus.Pending),
+    isLoading: allOrders.isLoading,
+    error: allOrders.error ?? null,
+    refetch: () => void allOrders.refetch(),
+  }
+}
+
+interface AllOrdersPageResult {
+  items: OrderSummary[]
+  totalCount: number
+  totalPages: number
+  isLoading: boolean
+  error: unknown
+  refetch: () => void
+}
+
+/** Server-paged admin order list with optional status filter and order-number search. */
+export function useAllOrdersPage(
+  page: number,
+  pageSize: number,
+  status: OrderStatus | null,
+  search: string,
+): AllOrdersPageResult {
+  const { hasRole } = useAuth()
+  const term = search.trim()
+
+  const result = useQuery({
+    queryKey: ['admin', 'orders', 'list', page, pageSize, status, term] as const,
+    queryFn: () => fetchOrders({ page, pageSize, status, search: term || undefined }),
+    enabled: hasRole([Roles.Admin]),
+    // Status/search/page flips keep the previous list visible instead of collapsing.
+    placeholderData: keepPreviousData,
+  })
+
+  return {
+    items: result.data?.items ?? [],
+    totalCount: result.data?.totalCount ?? 0,
+    totalPages: result.data?.totalPages ?? 1,
+    isLoading: result.isLoading,
+    error: result.error ?? null,
+    refetch: () => void result.refetch(),
   }
 }

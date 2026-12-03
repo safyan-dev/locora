@@ -20,6 +20,9 @@ export interface Delivery {
   id: string
   orderId: string
   courierId: string | null
+  /** Surfaced so customers know who is bringing their order. */
+  courierName: string | null
+  courierPhoneNumber: string | null
   status: DeliveryStatus
   pickupAddress: string
   deliveryAddress: string
@@ -30,6 +33,11 @@ export interface Delivery {
 }
 
 export interface RegisterCourierRequest {
+  name: string
+  phoneNumber: string
+}
+
+export interface UpdateCourierProfileRequest {
   name: string
   phoneNumber: string
 }

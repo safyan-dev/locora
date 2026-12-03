@@ -16,14 +16,27 @@ import {
   MerchantStatusBadge,
   PageHeader,
   Pagination,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   type DataTableColumn,
 } from '@locora/ui'
 import { MerchantDialog } from '../components/MerchantDialog'
 import { useCreateMerchant, useMerchants, useUpdateMerchant } from '../hooks/useMerchants'
 
+const statusTabs: Array<{ value: string; label: string; status: MerchantStatus | null }> = [
+  { value: 'all', label: 'All', status: null },
+  { value: String(MerchantStatus.Pending), label: merchantStatusLabels[MerchantStatus.Pending], status: MerchantStatus.Pending },
+  { value: String(MerchantStatus.Active), label: merchantStatusLabels[MerchantStatus.Active], status: MerchantStatus.Active },
+  { value: String(MerchantStatus.Suspended), label: merchantStatusLabels[MerchantStatus.Suspended], status: MerchantStatus.Suspended },
+]
+
 export function MerchantsPage() {
   const [page, setPage] = useState(1)
-  const merchants = useMerchants(page)
+  const [tab, setTab] = useState('all')
+
+  const active = statusTabs.find((entry) => entry.value === tab) ?? statusTabs[0]!
+  const merchants = useMerchants(page, 20, active.status ?? undefined)
   const createMerchant = useCreateMerchant()
 
   const columns: DataTableColumn<Merchant>[] = [
@@ -79,6 +92,22 @@ export function MerchantsPage() {
         }
       />
 
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          setTab(value)
+          setPage(1)
+        }}
+      >
+        <TabsList className="flex h-auto w-full flex-wrap sm:w-auto">
+          {statusTabs.map((entry) => (
+            <TabsTrigger key={entry.value} value={entry.value}>
+              {entry.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
       {merchants.data && merchants.data.items.length === 0 ? (
         <EmptyState
           icon={StoreIcon}
@@ -107,14 +136,6 @@ export function MerchantsPage() {
           ) : null}
         </>
       )}
-
-      <p className="text-xs text-muted-foreground">
-        Status values:{' '}
-        {[MerchantStatus.Pending, MerchantStatus.Active, MerchantStatus.Suspended]
-          .map((value) => merchantStatusLabels[value])
-          .join(', ')}
-        . No endpoint currently activates a Pending merchant.
-      </p>
     </>
   )
 }

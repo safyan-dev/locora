@@ -1,8 +1,9 @@
-import type { DevTokenRequest, DevTokenResponse, PagedResult } from '@locora/types'
+import type { AuthResponse, LoginRequest, PagedResult } from '@locora/types'
 import { api } from './api'
 
-export async function requestDevToken(request: DevTokenRequest): Promise<DevTokenResponse> {
-  const response = await api.post<DevTokenResponse>('/api/identity/dev/token', request)
+/** Credential sign-in against the Identity service. */
+export async function loginWithCredentials(request: LoginRequest): Promise<AuthResponse> {
+  const response = await api.post<AuthResponse>('/api/identity/auth/login', request)
   return response.data
 }
 

@@ -2,14 +2,22 @@ import type {
   CreateMerchantRequest,
   CreateStoreRequest,
   Merchant,
+  MerchantStatus,
   Store,
   UpdateMerchantRequest,
   UpdateStoreRequest,
 } from '@locora/types'
 import { getOne, getPaged, patch, post, put } from '@/lib/http'
 
-export function fetchMerchants(params: { page?: number; pageSize?: number } = {}) {
+export function fetchMerchants(
+  params: { page?: number; pageSize?: number; status?: MerchantStatus | undefined } = {},
+) {
   return getPaged<Merchant>('/api/merchants', params)
+}
+
+/** Every store on the platform, paged — the admin catalog landing and store pickers use it. */
+export function fetchStores(params: { page?: number; pageSize?: number } = {}) {
+  return getPaged<Store>('/api/stores', params)
 }
 
 export function fetchMyMerchant() {
@@ -26,6 +34,11 @@ export function createMerchant(request: CreateMerchantRequest) {
 
 export function updateMerchant(merchantId: string, request: UpdateMerchantRequest) {
   return put<Merchant, UpdateMerchantRequest>(`/api/merchants/${merchantId}`, request)
+}
+
+/** Platform review: activate a Pending merchant or suspend it. Admins only. */
+export function changeMerchantStatus(merchantId: string, status: MerchantStatus) {
+  return patch<Merchant, { status: MerchantStatus }>(`/api/merchants/${merchantId}/status`, { status })
 }
 
 export function fetchMerchantStores(merchantId: string) {

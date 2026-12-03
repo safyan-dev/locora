@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   CreateMerchantRequest,
   CreateStoreRequest,
+  MerchantStatus,
   UpdateMerchantRequest,
   UpdateStoreRequest,
 } from '@locora/types'
 import {
+  changeMerchantStatus,
   changeStoreStatus,
   createMerchant,
   createStore,
@@ -19,17 +21,18 @@ import {
 } from '../api/merchants.api'
 
 export const merchantKeys = {
-  list: (page: number) => ['admin', 'merchants', 'list', page] as const,
+  list: (page: number, status?: MerchantStatus) =>
+    ['admin', 'merchants', 'list', status ?? 'all', page] as const,
   mine: ['admin', 'merchants', 'mine'] as const,
   detail: (merchantId: string) => ['admin', 'merchants', 'detail', merchantId] as const,
   stores: (merchantId: string) => ['admin', 'merchants', 'stores', merchantId] as const,
   store: (storeId: string) => ['admin', 'stores', 'detail', storeId] as const,
 }
 
-export function useMerchants(page = 1, pageSize = 20) {
+export function useMerchants(page = 1, pageSize = 20, status?: MerchantStatus) {
   return useQuery({
-    queryKey: merchantKeys.list(page),
-    queryFn: () => fetchMerchants({ page, pageSize }),
+    queryKey: merchantKeys.list(page, status),
+    queryFn: () => fetchMerchants({ page, pageSize, status }),
   })
 }
 
@@ -83,6 +86,19 @@ export function useUpdateMerchant(merchantId: string) {
     mutationFn: (request: UpdateMerchantRequest) => updateMerchant(merchantId, request),
     onSuccess: (merchant) => {
       queryClient.setQueryData(merchantKeys.detail(merchantId), merchant)
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'merchants'] })
+    },
+  })
+}
+
+export function useChangeMerchantStatus(merchantId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (status: MerchantStatus) => changeMerchantStatus(merchantId, status),
+    onSuccess: (merchant) => {
+      queryClient.setQueryData(merchantKeys.detail(merchantId), merchant)
+      // The list splits by status, so every filter needs the fresh picture.
       void queryClient.invalidateQueries({ queryKey: ['admin', 'merchants'] })
     },
   })

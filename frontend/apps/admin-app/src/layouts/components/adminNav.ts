@@ -1,12 +1,6 @@
-import {
-  Bike,
-  ClipboardList,
-  LayoutDashboard,
-  Settings,
-  Store,
-  Tags,
-} from 'lucide-react'
+import { Bike, ClipboardList, LayoutDashboard, Settings, Store, Tags } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { Roles } from '@locora/auth'
 import { routes } from '@/app/router/routes'
 
 export interface NavItem {
@@ -14,19 +8,51 @@ export interface NavItem {
   to: string
   icon: LucideIcon
   end?: boolean
+  /** Console roles that see this entry; the API enforces the same rules. */
+  roles: ReadonlyArray<string>
 }
 
 export const adminNavItems: NavItem[] = [
-  { label: 'Dashboard', to: routes.dashboard, icon: LayoutDashboard, end: true },
-  { label: 'Merchants & Stores', to: routes.merchants, icon: Store },
-  { label: 'Catalog', to: routes.catalog, icon: Tags, end: true },
-  { label: 'Orders', to: routes.orders, icon: ClipboardList, end: true },
-  { label: 'Couriers & Deliveries', to: routes.courier, icon: Bike },
-  { label: 'Settings', to: routes.settings, icon: Settings },
+  {
+    label: 'Dashboard',
+    to: routes.dashboard,
+    icon: LayoutDashboard,
+    end: true,
+    roles: [Roles.Admin, Roles.Merchant],
+  },
+  { label: 'Merchants & Stores', to: routes.merchants, icon: Store, roles: [Roles.Admin] },
+  {
+    label: 'Catalog',
+    to: routes.catalog,
+    icon: Tags,
+    end: true,
+    roles: [Roles.Admin, Roles.Merchant],
+  },
+  {
+    label: 'Orders',
+    to: routes.orders,
+    icon: ClipboardList,
+    end: true,
+    roles: [Roles.Admin, Roles.Merchant],
+  },
+  {
+    label: 'Couriers & Deliveries',
+    to: routes.deliveries,
+    icon: Bike,
+    end: true,
+    roles: [Roles.Admin],
+  },
+  {
+    label: 'My deliveries',
+    to: routes.courier,
+    icon: Bike,
+    end: true,
+    roles: [Roles.Courier],
+  },
+  {
+    label: 'Settings',
+    to: routes.settings,
+    icon: Settings,
+    roles: [Roles.Admin, Roles.Merchant, Roles.Courier],
+  },
 ]
-
-/** Areas the merchant role may open; the API enforces the same rules. */
-export const merchantOnlyLabels = new Set(['Merchants & Stores', 'Catalog', 'Orders'])
-
-/** Areas the courier role may open. */
-export const courierOnlyLabels = new Set(['Couriers & Deliveries'])

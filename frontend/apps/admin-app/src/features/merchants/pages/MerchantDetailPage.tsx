@@ -1,6 +1,8 @@
+import { Ban, CircleCheck } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
-import { merchantTypeLabels } from '@locora/types'
+import { MerchantStatus, merchantTypeLabels } from '@locora/types'
 import {
   Button,
   ErrorState,
@@ -8,7 +10,7 @@ import {
   MerchantStatusBadge,
   PageHeader,
 } from '@locora/ui'
-import { useMerchant } from '../hooks/useMerchants'
+import { useChangeMerchantStatus, useMerchant } from '../hooks/useMerchants'
 
 export function MerchantDetailPage() {
   const { merchantId = '' } = useParams()
@@ -41,6 +43,7 @@ export function MerchantDetailPage() {
         actions={
           <>
             <MerchantStatusBadge status={data.status} />
+            <StatusActions merchantId={data.id} status={data.status} />
             <Button size="sm" variant="outline" asChild>
               <Link to={`/merchants/${data.id}/stores`}>Manage stores</Link>
             </Button>
@@ -55,6 +58,39 @@ export function MerchantDetailPage() {
         <Info label="Owner" value={data.ownerId} />
       </div>
     </>
+  )
+}
+
+/**
+ * Platform review control: a Pending or suspended merchant can be activated, an active one
+ * can be suspended. Activation puts the merchant back on the public storefront.
+ */
+function StatusActions({ merchantId, status }: { merchantId: string; status: MerchantStatus }) {
+  const changeStatus = useChangeMerchantStatus(merchantId)
+  const activating = status !== MerchantStatus.Active
+
+  const target = activating ? MerchantStatus.Active : MerchantStatus.Suspended
+
+  return (
+    <Button
+      size="sm"
+      variant={activating ? 'default' : 'outline'}
+      disabled={changeStatus.isPending}
+      onClick={() =>
+        changeStatus.mutate(target, {
+          onSuccess: () =>
+            toast.success(activating ? 'Merchant activated' : 'Merchant suspended', {
+              description: activating
+                ? 'It is now listed on the storefront.'
+                : 'It has been removed from the storefront.',
+            }),
+          onError: (error) => toast.error(errorMessage(error)),
+        })
+      }
+    >
+      {activating ? <CircleCheck className="size-4" /> : <Ban className="size-4" />}
+      {activating ? 'Activate' : 'Suspend'}
+    </Button>
   )
 }
 
