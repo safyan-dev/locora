@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
+using Locora.BuildingBlocks.Messaging.DomainEvents;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -105,9 +106,53 @@ public class ApiFactory<TProgram, TContext> : WebApplicationFactory<TProgram>
                 services.Remove(descriptor);
             }
 
-            services.AddDbContext<TContext>(options =>
-                options.UseInMemoryDatabase(_databaseName));
+            services.AddDbContext<TContext>((serviceProvider, options) =>
+            {
+                options.UseInMemoryDatabase(_databaseName);
+
+                // The real registration attaches the domain-event interceptor; re-attach it so
+                // domain events dispatch and outbox rows commit with the business change.
+                // Services without messaging (Identity) register no interceptor at all.
+                DomainEventSaveInterceptor? interceptor =
+                    serviceProvider.GetService<DomainEventSaveInterceptor>();
+
+                if (interceptor is not null)
+                {
+                    options.AddInterceptors(interceptor);
+                }
+            });
+
+            if (!RunConsumers)
+            {
+                // End-to-end tests enable the host's event consumers; every other host stays
+                // broker-independent, so queue deliveries cannot be split between the parallel
+                // test hosts that share the durable RabbitMQ queues.
+                List<ServiceDescriptor> consumerWorkers = [.. services.Where(descriptor =>
+                    DerivesFromConsumerHostedService(descriptor.ImplementationType))];
+
+                foreach (ServiceDescriptor descriptor in consumerWorkers)
+                {
+                    services.Remove(descriptor);
+                }
+            }
         });
+    }
+
+    /// <summary>Whether the host's event consumers run. End-to-end tests enable them.</summary>
+    protected virtual bool RunConsumers => false;
+
+    private static bool DerivesFromConsumerHostedService(Type? type)
+    {
+        for (Type? current = type; current is not null; current = current.BaseType)
+        {
+            if (current.IsGenericType
+                && current.GetGenericTypeDefinition().Name.StartsWith("ConsumerHostedService`", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     internal HttpClient CreateClient(Guid subject, params string[] roles)

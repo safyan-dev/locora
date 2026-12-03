@@ -11,10 +11,13 @@
     <ProjectReference Include="..\..\services\Catalog\Locora.Catalog.API\Locora.Catalog.API.csproj" />
     <ProjectReference Include="..\..\services\Order\Locora.Order.API\Locora.Order.API.csproj" />
     <ProjectReference Include="..\..\services\Delivery\Locora.Delivery.API\Locora.Delivery.API.csproj" />
+    <ProjectReference Include="..\..\services\Identity\Locora.Identity.API\Locora.Identity.API.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <PackageReference Include="SSH.NET" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="coverlet.collector" />

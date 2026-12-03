@@ -254,7 +254,7 @@ internal sealed class InterceptedDb(DbContextOptions<InterceptedDb> options) : D
     {
         // Order owns its lines; enough mapping for the interceptor to see the aggregate.
         modelBuilder.Entity<OrderEntity>().HasKey(order => order.Id);
-        modelBuilder.Entity<Locora.Order.Domain.Entities.OrderItem>().HasKey(item => item.Id);
+        modelBuilder.Entity<Order.Domain.Entities.OrderItem>().HasKey(item => item.Id);
         modelBuilder.Entity<OrderEntity>()
             .HasMany(order => order.Items)
             .WithOne()
