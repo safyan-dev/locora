@@ -7,8 +7,9 @@ The backend is five independently deployable services behind an API gateway, eac
 PostgreSQL database. Two React applications sit on top, one for customers and one for merchants
 and couriers.
 
-Business features and inter-service messaging are implemented. There is no identity provider yet;
-sign-in uses a development-only token endpoint.
+Business features, inter-service messaging and credential sign-in (register/login with password
+hashing and JWT issuance) are implemented in the Identity service. There is no external identity
+provider; Locora issues its own tokens.
 
 ---
 
@@ -241,7 +242,7 @@ Apply migrations once against the fresh databases:
 cd backend
 dotnet tool restore
 
-for s in Merchant Catalog Order Delivery; do
+for s in Identity Merchant Catalog Order Delivery; do
   dotnet dotnet-ef database update \
     -p services/$s/Locora.$s.Infrastructure \
     -s services/$s/Locora.$s.Infrastructure
@@ -257,7 +258,10 @@ pnpm dev:customer     # http://localhost:5173
 pnpm dev:admin        # http://localhost:5174
 ```
 
-No identity provider exists yet, so issue a token from the development endpoint:
+Sign in with email and password through the Identity service (register is
+`POST /api/identity/auth/register`, login is `POST /api/identity/auth/login`); both apps have
+sign-in forms wired to these endpoints. A development-only token minter is still available in
+Development for exercising APIs directly:
 
 ```bash
 curl -X POST http://localhost:5020/api/identity/dev/token \
@@ -281,9 +285,16 @@ dotnet run --project tools/Locora.Seed -c Release -- --reset
 
 `--reset` truncates the seeded tables first, so the command is repeatable. Records are created
 through the domain factories, so the data obeys the same rules as data created through the API.
-The first merchant is owned by the development merchant subject
-`11111111-1111-1111-1111-111111111111`, which is the account to sign in with to see a populated
-dashboard.
+
+The seed also creates four identity accounts (skipped when they already exist), all with the
+password `Locora123!`:
+
+| Account | Role | Notes |
+|---|---|---|
+| `admin@locora.dev` | admin | Platform administration |
+| `merchant@locora.dev` | merchant | Owns the first seeded merchant, so the dashboard is populated |
+| `courier@locora.dev` | courier | Has the first seeded courier profile |
+| `customer@locora.dev` | customer | Sign in to place and track orders |
 
 The dataset is deliberate rather than random: 10 merchants per category (restaurant, grocery,
 pharmacy), one store each, exactly 10 products per store drawn from a category-appropriate

@@ -4,7 +4,9 @@ namespace Locora.ApiGateway.Extensions;
 
 internal static class RateLimitingExtensions
 {
-    private const int RequestsPerWindow = 100;
+    // Generous for a storefront deployment: a single client fires dozens of calls per
+    // page load, so the limiter only trips under sustained abuse, not normal traffic.
+    private const int RequestsPerWindow = 300;
     private const int WindowSeconds = 60;
 
     internal static IServiceCollection AddGatewayRateLimiting(this IServiceCollection services)
