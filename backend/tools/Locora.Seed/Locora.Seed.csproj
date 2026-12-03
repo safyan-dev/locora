@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\services\Catalog\Locora.Catalog.Infrastructure\Locora.Catalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\services\Order\Locora.Order.Infrastructure\Locora.Order.Infrastructure.csproj" />
     <ProjectReference Include="..\..\services\Delivery\Locora.Delivery.Infrastructure\Locora.Delivery.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\services\Identity\Locora.Identity.Infrastructure\Locora.Identity.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

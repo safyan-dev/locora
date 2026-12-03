@@ -20,6 +20,9 @@ internal sealed class SeedData
     /// <summary>Subject the seed assigns to its first merchant (matches the README sign-in).</summary>
     public const string DevelopmentMerchantOwner = "11111111-1111-1111-1111-111111111111";
 
+    /// <summary>Subject the seed assigns to its first courier, so the dev courier account has a desk.</summary>
+    public const string DevelopmentCourierUser = "22222222-2222-2222-2222-222222222222";
+
     private readonly Faker _faker = new("en_GB");
     private readonly DevelopmentClock _clock;
     private readonly SeedOptions _options;
@@ -95,10 +98,15 @@ internal sealed class SeedData
         // A small courier pool is reused across deliveries, as in a real dispatch roster.
         List<(Guid Id, Locora.Delivery.Domain.Entities.Courier Courier)> courierPool =
         [
-            .. Enumerable.Range(0, _options.Couriers).Select(_ =>
+            .. Enumerable.Range(0, _options.Couriers).Select(index =>
                 {
+                    // The first courier belongs to the documented development courier account.
+                    Guid userId = index == 0
+                        ? Guid.Parse(DevelopmentCourierUser)
+                        : _faker.Random.Guid();
+
                     var courier = Locora.Delivery.Domain.Entities.Courier.Register(
-                        _faker.Random.Guid(), _faker.Name.FullName(), _faker.Phone.PhoneNumber(), _clock);
+                        userId, _faker.Name.FullName(), _faker.Phone.PhoneNumber(), _clock);
                     courier.SetAvailability(true);
                     return (courier.Id, courier);
                 }),

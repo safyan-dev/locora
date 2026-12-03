@@ -1,6 +1,9 @@
 using Locora.Catalog.Domain.Entities;
 using Locora.Catalog.Infrastructure;
 using Locora.Delivery.Infrastructure;
+using Locora.Identity.Domain.Entities;
+using Locora.Identity.Infrastructure;
+using Locora.Identity.Infrastructure.Security;
 using Locora.Merchant.Infrastructure;
 using Locora.Order.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -32,11 +35,13 @@ internal static class Program
         string catalogConnection = Connection(builder.Configuration, "CatalogDb");
         string orderConnection = Connection(builder.Configuration, "OrderDb");
         string deliveryConnection = Connection(builder.Configuration, "DeliveryDb");
+        string identityConnection = Connection(builder.Configuration, "IdentityDb");
 
         builder.Services.AddDbContext<MerchantDbContext>(options => options.UseNpgsql(merchantConnection));
         builder.Services.AddDbContext<CatalogDbContext>(options => options.UseNpgsql(catalogConnection));
         builder.Services.AddDbContext<OrderDbContext>(options => options.UseNpgsql(orderConnection));
         builder.Services.AddDbContext<DeliveryDbContext>(options => options.UseNpgsql(deliveryConnection));
+        builder.Services.AddDbContext<IdentityDbContext>(options => options.UseNpgsql(identityConnection));
 
         var provider = builder.Build().Services;
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
@@ -45,6 +50,9 @@ internal static class Program
         var catalogDb = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         var orderDb = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
         var deliveryDb = scope.ServiceProvider.GetRequiredService<DeliveryDbContext>();
+        var identityDb = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+
+        await SeedAccountsAsync(identityDb);
 
         if (reset)
         {
@@ -60,12 +68,19 @@ internal static class Program
             merchantDb.Stores.AddRange(stores);
 
             // Cross-service ownership is normally event-fed; the seeder writes the projection
-            // directly so the seeded stores are manageable straight away.
+            // directly so the seeded stores are manageable straight away. Open status and
+            // merchant lifecycle are mirrored so purchase-time checks see the real state.
             foreach (var store in stores)
             {
-                catalogDb.Set<OwnedStore>().Add(new OwnedStore(store.Id, merchant.OwnerId));
-                orderDb.Set<Locora.Order.Domain.Entities.OwnedStore>().Add(
-                    new Locora.Order.Domain.Entities.OwnedStore(store.Id, merchant.OwnerId));
+                var catalogStore = new OwnedStore(store.Id, merchant.OwnerId);
+                catalogStore.UpdateOpenStatus(store.IsOpen);
+                catalogStore.UpdateMerchantStatus((Locora.Catalog.Domain.Entities.OwnedMerchantStatus)merchant.Status);
+                catalogDb.Set<OwnedStore>().Add(catalogStore);
+
+                var orderStore = new Locora.Order.Domain.Entities.OwnedStore(store.Id, merchant.OwnerId);
+                orderStore.UpdateOpenStatus(store.IsOpen);
+                orderStore.UpdateMerchantStatus((Locora.Order.Domain.Entities.OwnedMerchantStatus)merchant.Status);
+                orderDb.Set<Locora.Order.Domain.Entities.OwnedStore>().Add(orderStore);
             }
         }
 
@@ -92,6 +107,10 @@ internal static class Program
         foreach (var (order, store, delivery) in dataset.Orders)
         {
             orderDb.Orders.Add(order);
+
+            // Delivery reads are scoped through this projection, normally event-fed.
+            deliveryDb.Set<Locora.Delivery.Domain.Entities.OwnedOrder>().Add(
+                new Locora.Delivery.Domain.Entities.OwnedOrder(order.Id, order.CustomerId));
 
             if (delivery is not null)
             {
@@ -121,6 +140,47 @@ internal static class Program
         configuration.GetConnectionString(name)
         ?? throw new InvalidOperationException($"Connection string '{name}' is not configured.");
 
+    /// <summary>
+    /// The password every seeded development account signs in with: Locora123!
+    /// The merchant/courier ids match the subjects the dataset assigns to their profiles.
+    /// </summary>
+    private static async Task SeedAccountsAsync(IdentityDbContext identityDb)
+    {
+        var hasher = new PasswordHasher();
+        string passwordHash = hasher.Hash("Locora123!");
+        var clock = new DevelopmentClock();
+
+        (Guid Id, string Email, string Role, string DisplayName)[] accounts =
+        [
+            (Guid.Parse("99999999-9999-9999-9999-999999999999"), "admin@locora.dev", "admin", "Locora Admin"),
+            (Guid.Parse(SeedData.DevelopmentMerchantOwner), "merchant@locora.dev", "merchant", "Demo Merchant"),
+            (Guid.Parse(SeedData.DevelopmentCourierUser), "courier@locora.dev", "courier", "Demo Courier"),
+            (Guid.Parse("33333333-3333-3333-3333-333333333333"), "customer@locora.dev", "customer", "Demo Customer"),
+        ];
+
+        int created = 0;
+
+        foreach (var (id, email, role, displayName) in accounts)
+        {
+            string normalized = User.NormalizeEmail(email);
+
+            if (await identityDb.Users.AnyAsync(user => user.Email == normalized))
+            {
+                continue;
+            }
+
+            identityDb.Users.Add(User.Create(id, normalized, passwordHash, displayName, role, clock));
+            created++;
+        }
+
+        if (created > 0)
+        {
+            await identityDb.SaveChangesAsync();
+        }
+
+        Console.WriteLine($"Seeded {created} identity accounts (existing ones left untouched).");
+    }
+
     private static async Task ResetAsync(
         MerchantDbContext merchantDb,
         CatalogDbContext catalogDb,
@@ -129,6 +189,7 @@ internal static class Program
     {
         await deliveryDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE deliveries CASCADE");
         await deliveryDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE couriers CASCADE");
+        await deliveryDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE owned_orders CASCADE");
         await orderDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE order_items, orders, carts, cart_items CASCADE");
         await orderDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE catalog_products, owned_stores CASCADE");
         await catalogDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE products, categories, owned_stores CASCADE");
