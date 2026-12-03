@@ -1,3 +1,4 @@
+using Locora.Delivery.Domain.Entities;
 using Locora.Delivery.Domain.Enums;
 using DeliveryEntity = Locora.Delivery.Domain.Entities.Delivery;
 
@@ -9,6 +10,8 @@ public sealed record DeliveryDto(
     Guid Id,
     Guid OrderId,
     Guid? CourierId,
+    string? CourierName,
+    string? CourierPhoneNumber,
     DeliveryStatus Status,
     string PickupAddress,
     string DeliveryAddress,
@@ -17,7 +20,7 @@ public sealed record DeliveryDto(
     DateTimeOffset? DeliveredAt,
     IReadOnlyList<DeliveryStatusHistoryDto> History)
 {
-    public static DeliveryDto FromDomain(DeliveryEntity delivery, bool includeHistory = true)
+    public static DeliveryDto FromDomain(DeliveryEntity delivery, Courier? courier = null, bool includeHistory = true)
     {
         ArgumentNullException.ThrowIfNull(delivery);
 
@@ -36,6 +39,8 @@ public sealed record DeliveryDto(
             delivery.Id,
             delivery.OrderId,
             delivery.CourierId,
+            courier?.Name,
+            courier?.PhoneNumber,
             delivery.Status,
             delivery.PickupAddress,
             delivery.DeliveryAddress,

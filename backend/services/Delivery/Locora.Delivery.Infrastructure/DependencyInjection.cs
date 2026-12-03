@@ -24,7 +24,10 @@ public static class DependencyInjection
         services.AddDbContext<DeliveryDbContext>((serviceProvider, options) =>
         {
             options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(DeliveryDbContext).Assembly.FullName));
+            {
+                npgsql.MigrationsAssembly(typeof(DeliveryDbContext).Assembly.FullName);
+                npgsql.EnableRetryOnFailure();
+            });
 
             options.AddInterceptors(serviceProvider.GetRequiredService<DomainEventSaveInterceptor>());
         });
@@ -37,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, Persistence.UnitOfWork>();
         services.AddScoped<ICourierRepository, CourierRepository>();
         services.AddScoped<IDeliveryRepository, DeliveryRepository>();
+        services.AddScoped<IOrderOwnershipValidator, Ownership.OrderOwnershipValidator>();
 
         services.AddScoped<DeliveryOrderPlacedConsumer>();
         services.AddScoped<DeliveryOrderReadyConsumer>();

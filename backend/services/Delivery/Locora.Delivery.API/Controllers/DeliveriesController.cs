@@ -20,8 +20,9 @@ public sealed class DeliveriesController(IDispatcher dispatcher) : ControllerBas
 
     public sealed record FailDeliveryRequest(string? Notes);
 
+    /// <summary>Manual dispatch entry: automatic creation happens from order events. Admins only.</summary>
     [HttpPost("deliveries")]
-    [Authorize]
+    [Authorize(Policy = AuthenticationExtensions.AdminPolicy)]
     [ProducesResponseType(typeof(DeliveryDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(
         [FromBody] CreateDeliveryRequest request,

@@ -15,7 +15,11 @@ internal sealed class CourierConfiguration : IEntityTypeConfiguration<Courier>
 
         builder.Property(courier => courier.Name).IsRequired().HasMaxLength(150);
         builder.Property(courier => courier.PhoneNumber).IsRequired().HasMaxLength(32);
-        builder.Property(courier => courier.IsAvailable).IsRequired();
+
+        // Concurrency token: two simultaneous assignments of one courier cannot both commit —
+        // the loser's UPDATE matches no row and fails instead of double-booking the courier.
+        builder.Property(courier => courier.IsAvailable).IsRequired().IsConcurrencyToken();
+
         builder.Property(courier => courier.CreatedAt).IsRequired();
 
         builder.HasIndex(courier => courier.UserId).IsUnique();

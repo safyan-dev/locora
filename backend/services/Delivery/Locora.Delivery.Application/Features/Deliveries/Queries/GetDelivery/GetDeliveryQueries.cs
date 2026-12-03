@@ -18,8 +18,11 @@ public sealed record GetDeliveryHistoryQuery(Guid DeliveryId) : IQuery<IReadOnly
 
 public sealed record GetCourierDeliveriesQuery : IQuery<IReadOnlyList<DeliveryDto>>;
 
-public sealed class GetDeliveryByIdQueryHandler(IDeliveryRepository deliveries)
-    : IQueryHandler<GetDeliveryByIdQuery, DeliveryDto>
+public sealed class GetDeliveryByIdQueryHandler(
+    IDeliveryRepository deliveries,
+    ICourierRepository couriers,
+    IOrderOwnershipValidator orderOwnership,
+    ICurrentUser currentUser) : IQueryHandler<GetDeliveryByIdQuery, DeliveryDto>
 {
     public async Task<Result<DeliveryDto>> HandleAsync(
         GetDeliveryByIdQuery query,
@@ -30,12 +33,21 @@ public sealed class GetDeliveryByIdQueryHandler(IDeliveryRepository deliveries)
         DeliveryEntity delivery = await deliveries.GetByIdWithHistoryAsync(query.DeliveryId, cancellationToken)
             ?? throw new NotFoundException("delivery.not_found", "Delivery was not found.");
 
-        return DeliveryDto.FromDomain(delivery);
+        await DeliveryReadAccess.EnsureCanReadAsync(delivery, couriers, orderOwnership, currentUser, cancellationToken);
+
+        Courier? courier = delivery.CourierId is null
+            ? null
+            : await couriers.GetByIdAsync(delivery.CourierId.Value, cancellationToken);
+
+        return DeliveryDto.FromDomain(delivery, courier);
     }
 }
 
-public sealed class GetDeliveryByOrderIdQueryHandler(IDeliveryRepository deliveries)
-    : IQueryHandler<GetDeliveryByOrderIdQuery, DeliveryDto>
+public sealed class GetDeliveryByOrderIdQueryHandler(
+    IDeliveryRepository deliveries,
+    ICourierRepository couriers,
+    IOrderOwnershipValidator orderOwnership,
+    ICurrentUser currentUser) : IQueryHandler<GetDeliveryByOrderIdQuery, DeliveryDto>
 {
     public async Task<Result<DeliveryDto>> HandleAsync(
         GetDeliveryByOrderIdQuery query,
@@ -46,12 +58,21 @@ public sealed class GetDeliveryByOrderIdQueryHandler(IDeliveryRepository deliver
         DeliveryEntity delivery = await deliveries.GetByOrderIdAsync(query.OrderId, cancellationToken)
             ?? throw new NotFoundException("delivery.not_found", "No delivery exists for this order.");
 
-        return DeliveryDto.FromDomain(delivery);
+        await DeliveryReadAccess.EnsureCanReadAsync(delivery, couriers, orderOwnership, currentUser, cancellationToken);
+
+        Courier? courier = delivery.CourierId is null
+            ? null
+            : await couriers.GetByIdAsync(delivery.CourierId.Value, cancellationToken);
+
+        return DeliveryDto.FromDomain(delivery, courier);
     }
 }
 
-public sealed class GetDeliveryHistoryQueryHandler(IDeliveryRepository deliveries)
-    : IQueryHandler<GetDeliveryHistoryQuery, IReadOnlyList<DeliveryStatusHistoryDto>>
+public sealed class GetDeliveryHistoryQueryHandler(
+    IDeliveryRepository deliveries,
+    ICourierRepository couriers,
+    IOrderOwnershipValidator orderOwnership,
+    ICurrentUser currentUser) : IQueryHandler<GetDeliveryHistoryQuery, IReadOnlyList<DeliveryStatusHistoryDto>>
 {
     public async Task<Result<IReadOnlyList<DeliveryStatusHistoryDto>>> HandleAsync(
         GetDeliveryHistoryQuery query,
@@ -61,6 +82,8 @@ public sealed class GetDeliveryHistoryQueryHandler(IDeliveryRepository deliverie
 
         DeliveryEntity delivery = await deliveries.GetByIdWithHistoryAsync(query.DeliveryId, cancellationToken)
             ?? throw new NotFoundException("delivery.not_found", "Delivery was not found.");
+
+        await DeliveryReadAccess.EnsureCanReadAsync(delivery, couriers, orderOwnership, currentUser, cancellationToken);
 
         IReadOnlyList<DeliveryStatusHistoryDto> history = DeliveryDto.FromDomain(delivery).History;
 
@@ -80,7 +103,7 @@ public sealed class GetCourierDeliveriesQueryHandler(
         Courier courier = await CourierContext.RequireOwnedCourierAsync(couriers, currentUser, cancellationToken);
 
         IReadOnlyList<DeliveryEntity> items = await deliveries.GetByCourierIdAsync(courier.Id, cancellationToken);
-        IReadOnlyList<DeliveryDto> dtos = [.. items.Select(delivery => DeliveryDto.FromDomain(delivery, includeHistory: false))];
+        IReadOnlyList<DeliveryDto> dtos = [.. items.Select(delivery => DeliveryDto.FromDomain(delivery, courier, includeHistory: false))];
 
         return Result.Success(dtos);
     }

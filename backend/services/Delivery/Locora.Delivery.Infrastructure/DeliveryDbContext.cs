@@ -15,6 +15,8 @@ public sealed class DeliveryDbContext(DbContextOptions<DeliveryDbContext> option
 
     public DbSet<StoreAddress> StoreAddresses => Set<StoreAddress>();
 
+    public DbSet<OwnedOrder> OwnedOrders => Set<OwnedOrder>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

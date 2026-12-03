@@ -221,6 +221,22 @@ namespace Locora.Delivery.Infrastructure.Persistence.Migrations
                     b.ToTable("delivery_status_history", (string)null);
                 });
 
+            modelBuilder.Entity("Locora.Delivery.Domain.Entities.OwnedOrder", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OrderId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("owned_orders", (string)null);
+                });
+
             modelBuilder.Entity("Locora.Delivery.Domain.Entities.StoreAddress", b =>
                 {
                     b.Property<Guid>("StoreId")

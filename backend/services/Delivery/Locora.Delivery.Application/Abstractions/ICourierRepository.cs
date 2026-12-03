@@ -8,5 +8,9 @@ public interface ICourierRepository
 
     Task<Courier?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Courier>> ListAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Courier>> ListByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
     void Add(Courier courier);
 }

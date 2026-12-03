@@ -43,6 +43,22 @@ public sealed class Courier
 
     public void SetAvailability(bool isAvailable) => IsAvailable = isAvailable;
 
+    public void UpdateProfile(string name, string phoneNumber)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainException("courier.name_required", "Courier name is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(phoneNumber))
+        {
+            throw new DomainException("courier.phone_required", "Courier phone number is required.");
+        }
+
+        Name = name.Trim();
+        PhoneNumber = phoneNumber.Trim();
+    }
+
     public void EnsureOwnedBy(Guid userId)
     {
         if (UserId != userId)

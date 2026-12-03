@@ -1,4 +1,5 @@
 using Locora.Delivery.Application.Abstractions;
+using Locora.Delivery.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using DeliveryEntity = Locora.Delivery.Domain.Entities.Delivery;
 
@@ -32,6 +33,30 @@ internal sealed class DeliveryRepository(DeliveryDbContext dbContext) : IDeliver
             .Where(delivery => delivery.CourierId == courierId)
             .OrderByDescending(delivery => delivery.CreatedAt)
             .ToListAsync(cancellationToken);
+
+    public async Task<(IReadOnlyList<DeliveryEntity> Items, int TotalCount)> ListAsync(
+        int page,
+        int pageSize,
+        DeliveryStatus? status,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<DeliveryEntity> query = dbContext.Deliveries.AsNoTracking();
+
+        if (status.HasValue)
+        {
+            query = query.Where(delivery => delivery.Status == status.Value);
+        }
+
+        int total = await query.CountAsync(cancellationToken);
+
+        List<DeliveryEntity> items = await query
+            .OrderByDescending(delivery => delivery.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, total);
+    }
 
     public void Add(DeliveryEntity delivery) => dbContext.Deliveries.Add(delivery);
 }

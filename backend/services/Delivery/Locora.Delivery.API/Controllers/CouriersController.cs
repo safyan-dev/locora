@@ -1,7 +1,9 @@
 using Locora.Delivery.API.Extensions;
 using Locora.Delivery.Application.Features.Couriers.Commands.RegisterCourier;
 using Locora.Delivery.Application.Features.Couriers.Commands.UpdateCourierAvailability;
+using Locora.Delivery.Application.Features.Couriers.Commands.UpdateCourierProfile;
 using Locora.Delivery.Application.Features.Couriers.Dtos;
+using Locora.Delivery.Application.Features.Couriers.Queries.GetMyCourier;
 using Locora.Delivery.Application.Features.Deliveries.Dtos;
 using Locora.Delivery.Application.Features.Deliveries.Queries.GetDelivery;
 using Locora.SharedKernel.Abstractions.CQRS;
@@ -18,6 +20,8 @@ public sealed class CouriersController(IDispatcher dispatcher) : ControllerBase
 {
     public sealed record RegisterCourierRequest(string Name, string PhoneNumber);
 
+    public sealed record UpdateCourierProfileRequest(string Name, string PhoneNumber);
+
     public sealed record UpdateAvailabilityRequest(bool IsAvailable);
 
     [HttpPost]
@@ -30,6 +34,30 @@ public sealed class CouriersController(IDispatcher dispatcher) : ControllerBase
 
         Result<CourierDto> result = await dispatcher.SendAsync(
             new RegisterCourierCommand(request.Name, request.PhoneNumber),
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    /// <summary>The signed-in courier's profile. A 404 means the account is not a courier yet.</summary>
+    [HttpGet("me")]
+    [ProducesResponseType(typeof(CourierDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> MyProfile(CancellationToken cancellationToken)
+    {
+        Result<CourierDto> result = await dispatcher.QueryAsync(new GetMyCourierQuery(), cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [HttpPut("me")]
+    [ProducesResponseType(typeof(CourierDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateProfile(
+        [FromBody] UpdateCourierProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<CourierDto> result = await dispatcher.SendAsync(
+            new UpdateCourierProfileCommand(request.Name, request.PhoneNumber),
             cancellationToken);
 
         return result.ToActionResult();

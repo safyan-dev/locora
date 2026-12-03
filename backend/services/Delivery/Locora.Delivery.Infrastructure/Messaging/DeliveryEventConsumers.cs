@@ -33,6 +33,16 @@ internal sealed class DeliveryOrderPlacedConsumer(
         DeliveryDbContext dbContext = Services.GetRequiredService<DeliveryDbContext>();
         IDateTimeProvider clock = Services.GetRequiredService<IDateTimeProvider>();
 
+        // Keep the order-ownership projection current: it scopes delivery reads to the
+        // customer who placed the order.
+        OwnedOrder? ownership = await dbContext.Set<OwnedOrder>()
+            .FirstOrDefaultAsync(order => order.OrderId == placed.OrderId, cancellationToken);
+
+        if (ownership is null)
+        {
+            dbContext.Set<OwnedOrder>().Add(new OwnedOrder(placed.OrderId, placed.CustomerId));
+        }
+
         if (await deliveries.ExistsForOrderAsync(placed.OrderId, cancellationToken))
         {
             return;

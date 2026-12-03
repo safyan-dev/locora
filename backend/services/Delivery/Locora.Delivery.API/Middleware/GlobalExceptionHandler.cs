@@ -2,6 +2,7 @@ using FluentValidation;
 using Locora.SharedKernel.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Locora.Delivery.API.Middleware;
 
@@ -27,6 +28,14 @@ internal sealed class GlobalExceptionHandler(
                 applicationException.Error.Code,
                 applicationException.Message),
             ValidationException validationException => BuildValidationProblemDetails(httpContext, validationException),
+
+            // Lost a concurrency race (e.g. two dispatchers assigning one courier): the state
+            // the caller based its decision on is stale, so retry with fresh data.
+            DbUpdateConcurrencyException => BuildProblemDetails(
+                httpContext,
+                StatusCodes.Status409Conflict,
+                "concurrency_conflict",
+                "The resource was modified concurrently. Retry with fresh data."),
             _ => BuildProblemDetails(
                 httpContext,
                 StatusCodes.Status500InternalServerError,
