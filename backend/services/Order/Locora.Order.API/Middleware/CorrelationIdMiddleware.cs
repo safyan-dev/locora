@@ -3,12 +3,12 @@ using Serilog.Context;
 
 namespace Locora.Order.API.Middleware;
 
-internal sealed class CorrelationIdMiddleware(RequestDelegate next, Locora.SharedKernel.Abstractions.Correlation.ICorrelationContext correlationContext)
+internal sealed class CorrelationIdMiddleware(RequestDelegate next, SharedKernel.Abstractions.Correlation.ICorrelationContext correlationContext)
 {
     private const string HeaderName = "X-Correlation-Id";
 
     private readonly RequestDelegate _next = next;
-    private readonly Locora.SharedKernel.Abstractions.Correlation.ICorrelationContext _correlationContext = correlationContext;
+    private readonly SharedKernel.Abstractions.Correlation.ICorrelationContext _correlationContext = correlationContext;
 
     public async Task InvokeAsync(HttpContext context)
     {

@@ -9,7 +9,9 @@ builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
     .Enrich.FromLogContext()
     .Enrich.WithProperty("Service", "locora-gateway")
     .Enrich.WithProperty("Application", "Locora")
-    .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture));
+    .WriteTo.Console(
+        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {CorrelationId} {Message:lj}{NewLine}{Exception}",
+        formatProvider: CultureInfo.InvariantCulture));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();

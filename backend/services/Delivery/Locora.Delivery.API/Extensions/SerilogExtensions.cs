@@ -10,5 +10,7 @@ internal static class SerilogExtensions
                                                                                                               .Enrich.FromLogContext()
                                                                                                               .Enrich.WithProperty("Service", serviceName)
                                                                                                               .Enrich.WithProperty("Application", "Locora")
-                                                                                                              .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture));
+                                                                                                              .WriteTo.Console(
+        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {CorrelationId} {Message:lj}{NewLine}{Exception}",
+        formatProvider: CultureInfo.InvariantCulture));
 }
