@@ -3,15 +3,22 @@ using Locora.Catalog.Domain.Entities;
 
 namespace Locora.Catalog.Application.Abstractions;
 
+/// <summary>The constraints a product search supports. Nulls mean "no constraint".</summary>
+public sealed record ProductFilter(
+    Guid? StoreId,
+    Guid? CategoryId,
+    bool? IsAvailable,
+    string? Search,
+    decimal? MinPrice,
+    decimal? MaxPrice,
+    string? Sort);
+
 public interface IProductRepository
 {
     Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<(IReadOnlyList<ProductDto> Items, int TotalCount)> SearchAsync(
-        Guid? storeId,
-        Guid? categoryId,
-        bool? isAvailable,
-        string? search,
+        ProductFilter filter,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default);

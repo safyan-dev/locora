@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useAuth } from '@locora/auth'
 import { OrderStatus } from '@locora/types'
-import type { AddToCartRequest, Cart, PlaceOrderRequest, UpdateCartItemRequest } from '@locora/types'
+import type {
+  AddToCartRequest,
+  Cart,
+  CartItem,
+  PlaceOrderRequest,
+  UpdateCartItemRequest,
+} from '@locora/types'
 import {
   addGuestItem,
   clearGuestCart,
@@ -64,7 +70,55 @@ export function useAddCartItem() {
         throw new Error('Product details are required for the guest cart.')
       }
 
-      return addGuestItem(request.productId, product)
+      return addGuestItem(request.productId, product, request.quantity)
+    },
+    // Optimistic add: the cart badge and summary move the moment the shopper clicks, before
+    // the server answers. The response replaces the cache; a failure rolls the row back and
+    // the toast reports the error. Guests skip this — their cart is already device-local.
+    onMutate: async ({ request, product }) => {
+      if (!isAuthenticated || !product) {
+        return undefined
+      }
+
+      await queryClient.cancelQueries({ queryKey: orderKeys.cart })
+      const previous = queryClient.getQueryData<Cart>(orderKeys.cart)
+      const base: Cart = previous ?? {
+        id: 'optimistic',
+        customerId: '',
+        storeId: product.storeId,
+        items: [],
+        subtotal: 0,
+      }
+
+      const items: CartItem[] = base.items.some((item) => item.productId === request.productId)
+        ? base.items.map((item) =>
+            item.productId === request.productId
+              ? { ...item, quantity: item.quantity + request.quantity }
+              : item,
+          )
+        : [
+            ...base.items,
+            {
+              id: `optimistic-${request.productId}`,
+              productId: request.productId,
+              productName: product.name,
+              unitPrice: product.price,
+              quantity: request.quantity,
+            },
+          ]
+
+      queryClient.setQueryData<Cart>(orderKeys.cart, {
+        ...base,
+        items,
+        subtotal: items.reduce((total, item) => total + item.unitPrice * item.quantity, 0),
+      })
+
+      return { previous }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(orderKeys.cart, context.previous)
+      }
     },
     onSuccess: (cart) => queryClient.setQueryData(orderKeys.cart, cart),
   })
@@ -76,8 +130,16 @@ export function useUpdateCartItem() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ cartItemId, request }: { cartItemId: string; request: UpdateCartItemRequest }) =>
-      isAuthenticated ? updateCartItem(cartItemId, request) : updateGuestQuantity(cartItemId, request.quantity),
+    mutationFn: async ({
+      cartItemId,
+      request,
+    }: {
+      cartItemId: string
+      request: UpdateCartItemRequest
+    }) =>
+      isAuthenticated
+        ? updateCartItem(cartItemId, request)
+        : updateGuestQuantity(cartItemId, request.quantity),
     onMutate: async ({ cartItemId, request }) => {
       await queryClient.cancelQueries({ queryKey: orderKeys.cart })
       const previous = queryClient.getQueryData<Cart>(orderKeys.cart)

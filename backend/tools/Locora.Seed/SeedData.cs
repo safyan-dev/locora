@@ -12,6 +12,8 @@ namespace Locora.Seed;
 /// <summary>
 /// Creates a realistic development dataset with Bogus. Every record goes through the domain
 /// factories, so the seeded data obeys the same rules as data created through the API.
+/// Customer-visible strings come from <see cref="Content"/> (curated, deterministic); the
+/// randomizer seed is pinned so re-running <c>--reset</c> reproduces the same dataset.
 /// </summary>
 internal sealed class SeedData
 {
@@ -22,6 +24,12 @@ internal sealed class SeedData
 
     /// <summary>Subject the seed assigns to its first courier, so the dev courier account has a desk.</summary>
     public const string DevelopmentCourierUser = "22222222-2222-2222-2222-222222222222";
+
+    static SeedData()
+    {
+        // One pinned seed: names, prices and order history are identical on every reset.
+        Randomizer.Seed = new Random(20261204);
+    }
 
     private readonly Faker _faker = new("en_GB");
     private readonly DevelopmentClock _clock;
@@ -53,6 +61,7 @@ internal sealed class SeedData
         for (int index = 0; index < plan.Length; index++)
         {
             MerchantType type = plan[index];
+            int typeIndex = index % SeedOptions.PerType;
 
             // The first merchant is owned by the documented development merchant subject, so
             // signing in with that token shows a populated dashboard.
@@ -60,24 +69,28 @@ internal sealed class SeedData
 
             MerchantEntity merchant = MerchantEntity.Create(
                 ownerId,
-                MerchantName(type),
-                _faker.Company.CatchPhrase(),
+                MerchantName(type, typeIndex),
+                MerchantDescription(type, typeIndex),
                 type,
                 _faker.Internet.Email().ToLowerInvariant(),
                 _faker.Phone.PhoneNumber("01#########"),
                 _clock);
 
-            merchant.SetImageUrl(ImageUrl.ForMerchant(type, index % 4));
+            merchant.SetImageUrl(ImageUrl.ForMerchant(type, typeIndex));
             merchant.Activate(_clock);
 
+            Content.MerchantSeed seed = MerchantSeed(type, typeIndex);
             var stores = new List<StoreEntity>();
 
             for (int storeIndex = 0; storeIndex < _options.StoresPerMerchant; storeIndex++)
             {
+                string street = seed.Streets[storeIndex % seed.Streets.Length];
+                int number = 3 + (((typeIndex * 13) + (storeIndex * 29)) % 180);
+
                 StoreEntity store = StoreEntity.Create(
                     merchant,
-                    _faker.Address.City() + " branch",
-                    _faker.Address.FullAddress(),
+                    $"{street} branch",
+                    $"{number} {street}, {seed.Neighborhood}, London",
                     51.3f + _faker.Random.Float(0f, 0.6f),
                     -0.4f + _faker.Random.Float(0f, 0.6f),
                     new TimeOnly(8, 0),
@@ -96,7 +109,7 @@ internal sealed class SeedData
         Guid[] customers = [.. Enumerable.Range(0, _options.Customers).Select(_ => _faker.Random.Guid())];
 
         // A small courier pool is reused across deliveries, as in a real dispatch roster.
-        List<(Guid Id, Locora.Delivery.Domain.Entities.Courier Courier)> courierPool =
+        List<(Guid Id, Delivery.Domain.Entities.Courier Courier)> courierPool =
         [
             .. Enumerable.Range(0, _options.Couriers).Select(index =>
                 {
@@ -105,7 +118,7 @@ internal sealed class SeedData
                         ? Guid.Parse(DevelopmentCourierUser)
                         : _faker.Random.Guid();
 
-                    var courier = Locora.Delivery.Domain.Entities.Courier.Register(
+                    var courier = Delivery.Domain.Entities.Courier.Register(
                         userId, _faker.Name.FullName(), _faker.Phone.PhoneNumber(), _clock);
                     courier.SetAvailability(true);
                     return (courier.Id, courier);
@@ -154,7 +167,7 @@ internal sealed class SeedData
 
                 delivery = DeliveryEntity.Create(order.Id, store.Address, order.DeliveryAddress, _clock);
 
-                Locora.Delivery.Domain.Entities.Courier courier = courierLookup[courierPool[_random.Int(0, courierPool.Count - 1)].Id];
+                Delivery.Domain.Entities.Courier courier = courierLookup[courierPool[_random.Int(0, courierPool.Count - 1)].Id];
 
                 if (stage >= 2)
                 {
@@ -187,7 +200,7 @@ internal sealed class SeedData
 
         _clock.Reset();
 
-        List<Locora.Delivery.Domain.Entities.Courier> couriers = [.. courierPool.Select(entry => entry.Courier)];
+        List<Delivery.Domain.Entities.Courier> couriers = [.. courierPool.Select(entry => entry.Courier)];
 
         return new DevelopmentDataset(merchants, allCategories, allProducts, couriers, orders);
     }
@@ -229,15 +242,16 @@ internal sealed class SeedData
             Category category = Category.Create(storeId, section, null, _clock);
             categories.Add(category);
 
-            foreach (string item in items)
+            for (int itemIndex = 0; itemIndex < items.Length; itemIndex++)
             {
+                string item = items[itemIndex];
                 decimal price = Math.Round(_faker.Random.Decimal(min, max), 2);
 
                 Product product = Product.Create(
                     storeId,
                     category.Id,
                     item,
-                    Describe(type, item),
+                    Content.CopyFor(type, section, itemIndex),
                     price,
                     ImageUrl.For(type, section, item),
                     _clock);
@@ -260,21 +274,24 @@ internal sealed class SeedData
         return products;
     }
 
-    /// <summary>Short, category-appropriate copy. Faker's commerce lorem reads as filler.</summary>
-    private static string Describe(MerchantType type, string item) => type switch
+    /// <summary>Curated, position-assigned copy — never Faker, so nothing reads as generated.</summary>
+    private static string MerchantName(MerchantType type, int typeIndex)
     {
-        MerchantType.Restaurant => $"{item}, prepared to order in the kitchen.",
-        MerchantType.Grocery => $"{item}, delivered fresh from the store.",
-        _ => $"{item}, supplied by a registered pharmacy.",
-    };
+        Content.MerchantSeed seed = MerchantSeed(type, typeIndex);
+        return seed.Name;
+    }
 
-    private string MerchantName(MerchantType type) => type switch
+    private static string MerchantDescription(MerchantType type, int typeIndex)
     {
-        MerchantType.Restaurant => _random.Bool(0.5f)
-            ? $"{_faker.Name.FirstName()}'s Kitchen"
-            : $"{_faker.Address.City()} Bistro",
-        MerchantType.Grocery => $"{_faker.Address.City()} Fresh Market",
-        _ => $"{_faker.Address.City()} Pharmacy",
+        string[] descriptions = Content.DescriptionsFor(type);
+        return descriptions[typeIndex % descriptions.Length];
+    }
+
+    private static Content.MerchantSeed MerchantSeed(MerchantType type, int typeIndex) => type switch
+    {
+        MerchantType.Restaurant => Content.Restaurants[typeIndex],
+        MerchantType.Grocery => Content.Groceries[typeIndex],
+        _ => Content.Pharmacies[typeIndex],
     };
 }
 
@@ -282,7 +299,7 @@ internal sealed record DevelopmentDataset(
     List<(MerchantEntity Merchant, List<StoreEntity> Stores)> Merchants,
     List<Category> Categories,
     List<Product> Products,
-    List<Locora.Delivery.Domain.Entities.Courier> Couriers,
+    List<Delivery.Domain.Entities.Courier> Couriers,
     List<(OrderEntity Order, StoreEntity Store, DeliveryEntity? Delivery)> Orders);
 
 internal sealed class SeedOptions

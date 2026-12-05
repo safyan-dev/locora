@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@locora/utils'
 import { Button } from './button'
@@ -8,10 +9,19 @@ interface EmptyStateProps {
   title: string
   description?: string | undefined
   action?: { label: string; onClick: () => void } | undefined
+  /** Extra content under the action, such as links that give the empty state a way forward. */
+  children?: ReactNode | undefined
   className?: string | undefined
 }
 
-export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+  children,
+  className,
+}: EmptyStateProps) {
   return (
     <div
       className={cn(
@@ -27,7 +37,9 @@ export function EmptyState({ icon: Icon, title, description, action, className }
 
       <div className="space-y-1">
         <p className="text-sm font-medium text-foreground">{title}</p>
-        {description ? <p className="max-w-sm text-sm text-muted-foreground">{description}</p> : null}
+        {description ? (
+          <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
+        ) : null}
       </div>
 
       {action ? (
@@ -35,6 +47,8 @@ export function EmptyState({ icon: Icon, title, description, action, className }
           {action.label}
         </Button>
       ) : null}
+
+      {children ? <div className="pt-1">{children}</div> : null}
     </div>
   )
 }
@@ -69,7 +83,12 @@ interface ErrorStateProps {
   className?: string | undefined
 }
 
-export function ErrorState({ title = 'Could not load data', message, onRetry, className }: ErrorStateProps) {
+export function ErrorState({
+  title = 'Could not load data',
+  message,
+  onRetry,
+  className,
+}: ErrorStateProps) {
   return (
     <div
       className={cn(

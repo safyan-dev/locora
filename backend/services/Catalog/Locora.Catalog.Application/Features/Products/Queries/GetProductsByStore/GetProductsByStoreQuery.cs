@@ -9,6 +9,9 @@ public sealed record GetProductsByStoreQuery(
     Guid StoreId,
     Guid? CategoryId,
     bool? IsAvailable,
+    decimal? MinPrice,
+    decimal? MaxPrice,
+    string? Sort,
     int Page = 1,
     int PageSize = 20) : IQuery<PagedResult<ProductDto>>;
 
@@ -26,11 +29,17 @@ public sealed class GetProductsByStoreQueryHandler(IProductRepository products)
         int page = Math.Max(1, query.Page);
         int pageSize = Math.Clamp(query.PageSize, 1, MaxPageSize);
 
-        (IReadOnlyList<ProductDto> items, int total) = await products.SearchAsync(
+        ProductFilter filter = new(
             query.StoreId,
             query.CategoryId,
             query.IsAvailable,
             null,
+            query.MinPrice,
+            query.MaxPrice,
+            query.Sort);
+
+        (IReadOnlyList<ProductDto> items, int total) = await products.SearchAsync(
+            filter,
             page,
             pageSize,
             cancellationToken);

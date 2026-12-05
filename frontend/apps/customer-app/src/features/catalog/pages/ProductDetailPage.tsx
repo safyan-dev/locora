@@ -5,10 +5,11 @@ import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
 import { formatCurrency } from '@locora/utils'
 import { AvailabilityBadge, Button, ErrorState, Skeleton, Thumbnail } from '@locora/ui'
-import { useProduct } from '../hooks/useCatalog'
+import { useProduct, useStoreProducts } from '../hooks/useCatalog'
 import { useSellerForStore } from '@/features/marketplace/hooks/useSellers'
 import { useMerchant } from '@/features/merchants/hooks/useMerchants'
 import { Breadcrumbs } from '@/features/marketplace/components/Chrome'
+import { ProductRail } from '@/features/marketplace/components/ProductRail'
 import { verticals } from '@/features/marketplace/components/verticalMeta'
 import { useAddCartItem, useCart } from '@/features/orders/hooks/useOrders'
 import { routes } from '@/app/router/routes'
@@ -21,13 +22,18 @@ export function ProductDetailPage() {
   const addToCart = useAddCartItem()
   const cart = useCart()
   const [quantity, setQuantity] = useState(1)
+  const [addingId, setAddingId] = useState<string | null>(null)
+  // Same-store cross-sell: one cheap request, the strongest conversion hook on the page.
+  const more = useStoreProducts(product.data?.storeId ?? '', { pageSize: 12 })
 
   if (product.isLoading) {
     return <ProductSkeleton />
   }
 
   if (product.error) {
-    return <ErrorState message={errorMessage(product.error)} onRetry={() => void product.refetch()} />
+    return (
+      <ErrorState message={errorMessage(product.error)} onRetry={() => void product.refetch()} />
+    )
   }
 
   if (!product.data) {
@@ -41,13 +47,36 @@ export function ProductDetailPage() {
   )
   const alreadyInCart = cart.data?.items.some((entry) => entry.productId === item.id) ?? false
 
+  const moreProducts = (more.data?.items ?? [])
+    .filter((entry) => entry.id !== item.id && entry.isAvailable)
+    .slice(0, 5)
+    .map((entry) => ({ ...entry, sellerName: '', storeName: '' }))
+
+  const addMore = (entry: (typeof moreProducts)[number]) => {
+    setAddingId(entry.id)
+
+    addToCart.mutate(
+      {
+        request: { productId: entry.id, quantity: 1 },
+        product: { storeId: item.storeId, name: entry.name, price: entry.price },
+      },
+      {
+        onSuccess: () => toast.success(`${entry.name} added to cart`),
+        onError: (error) => toast.error(errorMessage(error)),
+        onSettled: () => setAddingId(null),
+      },
+    )
+  }
+
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <Breadcrumbs
         items={[
           { label: 'Home', to: '/' },
           ...(vertical ? [{ label: vertical.title, to: `/${vertical.slug}` }] : []),
-          ...(seller.merchantId ? [{ label: seller.store?.name ?? 'Store', to: `/stores/${item.storeId}` }] : []),
+          ...(seller.merchantId
+            ? [{ label: seller.store?.name ?? 'Store', to: `/stores/${item.storeId}` }]
+            : []),
           { label: item.name },
         ]}
       />
@@ -145,6 +174,17 @@ export function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      <ProductRail
+        id="more-from-store"
+        title={`More from ${seller.store?.name ?? 'this store'}`}
+        icon={<StoreIcon className="size-4 text-muted-foreground" aria-hidden />}
+        products={moreProducts}
+        addingId={addingId}
+        onAdd={addMore}
+        showSeller={false}
+        isLoading={more.isLoading}
+      />
     </div>
   )
 }

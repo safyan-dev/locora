@@ -4,20 +4,17 @@ import { useAuth } from '@locora/auth'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
 import { formatCurrency } from '@locora/utils'
+import { Button, ConfirmDialog, EmptyState, ErrorState, PageHeader, Skeleton } from '@locora/ui'
 import {
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  Skeleton,
-} from '@locora/ui'
-import {
+  useAddCartItem,
   useCart,
   useClearCart,
   useRemoveCartItem,
   useUpdateCartItem,
 } from '@/features/orders/hooks/useOrders'
+import { useStoreProducts } from '@/features/catalog/hooks/useCatalog'
+import { ProductRail } from '@/features/marketplace/components/ProductRail'
+import type { VerticalProduct } from '@/features/marketplace/hooks/useVerticalProducts'
 import { routes } from '@/app/router/routes'
 import { DELIVERY_FEE } from '@/lib/pricing'
 import { useState } from 'react'
@@ -27,9 +24,16 @@ export function CartPage() {
   const updateQuantity = useUpdateCartItem()
   const removeItem = useRemoveCartItem()
   const clear = useClearCart()
+  const addToCart = useAddCartItem()
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
   const [confirmClear, setConfirmClear] = useState(false)
+  const [addingId, setAddingId] = useState<string | null>(null)
+  const data = cart.data
+
+  // Cross-sell from the store the cart already belongs to: one cached request, and the rail
+  // disappears when the store's catalogue has nothing further to offer.
+  const suggestions = useStoreProducts(data?.storeId ?? '', { pageSize: 12 })
 
   if (cart.isLoading) {
     return (
@@ -47,8 +51,6 @@ export function CartPage() {
   if (cart.error) {
     return <ErrorState message={errorMessage(cart.error)} onRetry={() => void cart.refetch()} />
   }
-
-  const data = cart.data
 
   if (!data || data.items.length === 0) {
     return (
@@ -68,6 +70,28 @@ export function CartPage() {
   }
 
   const itemCount = data.items.reduce((total, item) => total + item.quantity, 0)
+
+  const inCart = new Set(data.items.map((item) => item.productId))
+  const completion = (suggestions.data?.items ?? [])
+    .filter((product) => !inCart.has(product.id) && product.isAvailable)
+    .slice(0, 5)
+    .map((product) => ({ ...product, sellerName: '', storeName: '' }))
+
+  const addSuggestion = (product: VerticalProduct) => {
+    setAddingId(product.id)
+
+    addToCart.mutate(
+      {
+        request: { productId: product.id, quantity: 1 },
+        product: { storeId: data.storeId, name: product.name, price: product.price },
+      },
+      {
+        onSuccess: () => toast.success(`${product.name} added to cart`),
+        onError: (error) => toast.error(errorMessage(error)),
+        onSettled: () => setAddingId(null),
+      },
+    )
+  }
 
   const change = (cartItemId: string, quantity: number) => {
     if (quantity < 1) {
@@ -113,7 +137,8 @@ export function CartPage() {
 
       {!isAuthenticated ? (
         <p className="mt-4 rounded-md border border-border bg-muted/40 px-4 py-2 text-sm text-muted-foreground">
-          Your cart is saved on this device. You&apos;ll be asked to sign in when you place the order.
+          Your cart is saved on this device. You&apos;ll be asked to sign in when you place the
+          order.
         </p>
       ) : null}
 
@@ -196,6 +221,17 @@ export function CartPage() {
           </Button>
         </div>
       </div>
+
+      <ProductRail
+        id="complete-your-order"
+        title="Complete your order"
+        description="Popular from this store — one tap adds them."
+        products={completion}
+        addingId={addingId}
+        onAdd={addSuggestion}
+        showSeller={false}
+        isLoading={suggestions.isLoading}
+      />
     </>
   )
 }

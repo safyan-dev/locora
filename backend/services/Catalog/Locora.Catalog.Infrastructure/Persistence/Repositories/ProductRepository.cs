@@ -11,44 +11,62 @@ internal sealed class ProductRepository(CatalogDbContext dbContext) : IProductRe
         dbContext.Products.FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
 
     public async Task<(IReadOnlyList<ProductDto> Items, int TotalCount)> SearchAsync(
-        Guid? storeId,
-        Guid? categoryId,
-        bool? isAvailable,
-        string? search,
+        ProductFilter filter,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default)
     {
         IQueryable<Product> query = dbContext.Products.AsNoTracking();
 
-        if (storeId.HasValue && storeId.Value != Guid.Empty)
+        if (filter.StoreId.HasValue && filter.StoreId.Value != Guid.Empty)
         {
-            query = query.Where(product => product.StoreId == storeId.Value);
+            query = query.Where(product => product.StoreId == filter.StoreId.Value);
         }
 
-        if (categoryId.HasValue && categoryId.Value != Guid.Empty)
+        if (filter.CategoryId.HasValue && filter.CategoryId.Value != Guid.Empty)
         {
-            query = query.Where(product => product.CategoryId == categoryId.Value);
+            query = query.Where(product => product.CategoryId == filter.CategoryId.Value);
         }
 
-        if (isAvailable.HasValue)
+        if (filter.IsAvailable.HasValue)
         {
-            query = query.Where(product => product.IsAvailable == isAvailable.Value);
+            query = query.Where(product => product.IsAvailable == filter.IsAvailable.Value);
         }
 
-        string? term = search?.Trim();
+        if (filter.MinPrice.HasValue)
+        {
+            query = query.Where(product => product.Price >= filter.MinPrice.Value);
+        }
+
+        if (filter.MaxPrice.HasValue)
+        {
+            query = query.Where(product => product.Price <= filter.MaxPrice.Value);
+        }
+
+        string? term = filter.Search?.Trim();
 
         if (!string.IsNullOrWhiteSpace(term))
         {
-            // Case-insensitive matching: Npgsql translates the ordinal comparison to
-            // ILIKE, and the in-memory provider used by the tests evaluates it directly.
-            query = query.Where(product => product.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+            // Case-insensitive match. PostgreSQL translates ILIKE; the in-memory provider the
+            // endpoint tests run on cannot translate it and evaluates the StringComparison
+            // overload instead. Npgsql has no translation for either overloads or lowering.
+            query = dbContext.Database.IsNpgsql()
+                ? query.Where(product => EF.Functions.ILike(product.Name, $"%{term}%"))
+                : query.Where(product =>
+                    product.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
         }
+
+        // Recognised sorts only; anything else keeps the catalogue's name ordering.
+        query = filter.Sort switch
+        {
+            "price-asc" => query.OrderBy(product => product.Price),
+            "price-desc" => query.OrderByDescending(product => product.Price),
+            _ => query.OrderBy(product => product.Name),
+        };
 
         int total = await query.CountAsync(cancellationToken);
 
         List<Product> items = await query
-            .OrderBy(product => product.Name)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

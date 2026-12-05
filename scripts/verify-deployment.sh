@@ -218,7 +218,7 @@ ADMIN_TOKEN=$(register_user "$ADMIN_EMAIL" "admin")
 COURIER_TOKEN=$(register_user "$COURIER_EMAIL" "courier")
 
 merchant_response=$(json_post "$GATEWAY/api/merchants" "$MERCHANT_TOKEN" \
-  '{"name":"Deploy Verification Kitchen","description":"Deployment verification","merchantType":1,"email":"deploy-kitchen@locora.test","phoneNumber":"+15550001"}')
+  '{"name":"Deploy Verification Kitchen","description":"Deployment verification","merchantType":1,"email":"deploy-kitchen@locora.test","phoneNumber":"+15550001","imageUrl":"https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=640&h=480&q=80"}')
 MERCHANT_ID=$(echo "$merchant_response" | json_field "['id']")
 if [[ -n "$MERCHANT_ID" && "$MERCHANT_ID" != "None" ]]; then ok "merchant created"; else fail "merchant created ($merchant_response)"; fi
 
@@ -240,7 +240,7 @@ CATEGORY_ID=$(retry_json_id "$GATEWAY/api/stores/$STORE_ID/categories" "$MERCHAN
 if [[ -n "$CATEGORY_ID" && "$CATEGORY_ID" != "None" ]]; then ok "category created"; else fail "category created"; fi
 
 PRODUCT_ID=$(retry_json_id "$GATEWAY/api/stores/$STORE_ID/products" "$MERCHANT_TOKEN" \
-  "{\"categoryId\":\"$CATEGORY_ID\",\"name\":\"Deploy Pizza\",\"description\":\"Deployment verification\",\"price\":12.50,\"imageUrl\":null}")
+  "{\"categoryId\":\"$CATEGORY_ID\",\"name\":\"Deploy Pizza\",\"description\":\"Deployment verification\",\"price\":12.50,\"imageUrl\":\"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=640&h=480&q=80\"}")
 if [[ -n "$PRODUCT_ID" && "$PRODUCT_ID" != "None" ]]; then ok "product created"; else fail "product created"; fi
 
 CUSTOMER_TOKEN=$(register_user "deploy-shopper-$RUN_ID@locora.test" "customer")

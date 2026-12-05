@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Menu, ShoppingCart } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@locora/auth'
@@ -15,12 +15,27 @@ import { SiteFooter } from './components/SiteFooter'
 /** Storefront shell: sticky header with search, category rail, full-width content, footer. */
 export function CustomerLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const { isAuthenticated, signOut } = useAuth()
   const cart = useCart()
   const itemCount = cart.data?.items.reduce((total, item) => total + item.quantity, 0) ?? 0
   useRouteTitle()
+
+  // While the search layer is up the page cannot scroll, so the dimmed content stays still.
+  useEffect(() => {
+    if (!searchOpen) {
+      return
+    }
+
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [searchOpen])
 
   // Checkout is a focused flow: slim header, no category rail or footer.
   const focused = location.pathname === routes.checkout
@@ -105,7 +120,7 @@ export function CustomerLayout() {
           </div>
 
           <div className="hidden min-w-0 md:block">
-            <HeaderSearch />
+            <HeaderSearch open={searchOpen} onOpenChange={setSearchOpen} />
           </div>
 
           <div className="flex items-center gap-0.5 sm:gap-1">
@@ -132,9 +147,14 @@ export function CustomerLayout() {
 
         {/* Search drops onto its own row on small screens. */}
         <div className="mx-auto max-w-7xl px-4 pb-3 md:hidden">
-          <HeaderSearch />
+          <HeaderSearch open={searchOpen} onOpenChange={setSearchOpen} />
         </div>
       </header>
+
+      {/* Search scrim: under the sticky header (z-30), so the navbar itself stays undimmed. */}
+      {searchOpen ? (
+        <div aria-hidden className="fixed inset-0 z-20 bg-black/40 backdrop-blur-[1px]" />
+      ) : null}
 
       <main className="flex-1">
         <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

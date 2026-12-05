@@ -63,12 +63,15 @@ public sealed class ProductsController(IDispatcher dispatcher) : ControllerBase
         Guid storeId,
         [FromQuery] Guid? categoryId,
         [FromQuery] bool? isAvailable,
+        [FromQuery] decimal? minPrice,
+        [FromQuery] decimal? maxPrice,
+        [FromQuery] string? sort,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
         Result<PagedResult<ProductDto>> result = await dispatcher.QueryAsync(
-            new GetProductsByStoreQuery(storeId, categoryId, isAvailable, page, pageSize),
+            new GetProductsByStoreQuery(storeId, categoryId, isAvailable, minPrice, maxPrice, sort, page, pageSize),
             cancellationToken);
 
         return result.ToActionResult();
@@ -91,12 +94,15 @@ public sealed class ProductsController(IDispatcher dispatcher) : ControllerBase
         [FromQuery] Guid? categoryId,
         [FromQuery] bool? isAvailable,
         [FromQuery] string? search,
+        [FromQuery] decimal? minPrice,
+        [FromQuery] decimal? maxPrice,
+        [FromQuery] string? sort,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
         Result<PagedResult<ProductDto>> result = await dispatcher.QueryAsync(
-            new SearchProductsQuery(storeId, categoryId, isAvailable, search, page, pageSize),
+            new SearchProductsQuery(storeId, categoryId, isAvailable, search, minPrice, maxPrice, sort, page, pageSize),
             cancellationToken);
 
         return result.ToActionResult();

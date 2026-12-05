@@ -447,6 +447,46 @@ public sealed class CatalogEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task Get_products_search_filters_price_and_sorts()
+    {
+        Guid storeId = CatalogApiFactory.OwnedStoreId;
+        Guid categoryId = await _factory.SeedCategoryAsync(storeId, "Food");
+        Guid cheap = await _factory.SeedProductAsync(storeId, categoryId, "Budget Bean", 2.50m);
+        Guid mid = await _factory.SeedProductAsync(storeId, categoryId, "Standard Loaf", 5.00m);
+        await _factory.SeedProductAsync(storeId, categoryId, "Premium Ham", 20.00m);
+        HttpClient client = _factory.CreateClient();
+
+        PagedResult<ProductDto>? priceBand = await client.GetFromJsonAsync<PagedResult<ProductDto>>(
+            $"/api/products/search?storeId={storeId}&minPrice=2&maxPrice=10&sort=price-asc");
+
+        Assert.NotNull(priceBand);
+        Assert.Equal([cheap, mid], priceBand.Items.Select(product => product.Id));
+
+        PagedResult<ProductDto>? dearestFirst = await client.GetFromJsonAsync<PagedResult<ProductDto>>(
+            $"/api/products/search?storeId={storeId}&sort=price-desc");
+
+        Assert.NotNull(dearestFirst);
+        Assert.Equal("Premium Ham", dearestFirst.Items[0].Name);
+    }
+
+    [Fact]
+    public async Task Get_store_products_filters_price_and_sorts()
+    {
+        Guid storeId = CatalogApiFactory.OwnedStoreId;
+        Guid categoryId = await _factory.SeedCategoryAsync(storeId, "Food");
+        Guid cheap = await _factory.SeedProductAsync(storeId, categoryId, "Budget Bean", 2.50m);
+        Guid mid = await _factory.SeedProductAsync(storeId, categoryId, "Standard Loaf", 5.00m);
+        await _factory.SeedProductAsync(storeId, categoryId, "Premium Ham", 20.00m);
+        HttpClient client = _factory.CreateClient();
+
+        PagedResult<ProductDto>? dearestUnderTen = await client.GetFromJsonAsync<PagedResult<ProductDto>>(
+            $"/api/stores/{storeId}/products?maxPrice=10&sort=price-desc");
+
+        Assert.NotNull(dearestUnderTen);
+        Assert.Equal([mid, cheap], dearestUnderTen.Items.Select(product => product.Id));
+    }
+
+    [Fact]
     public async Task Delete_products_removes_product_from_catalog()
     {
         Guid storeId = CatalogApiFactory.OwnedStoreId;
@@ -505,14 +545,14 @@ public class CatalogApiFactory : ApiFactory<Catalog.API.CatalogApiMarker, Catalo
                                                                      return Task.CompletedTask;
                                                                  });
 
-    internal async Task<Guid> SeedProductAsync(Guid storeId, Guid categoryId, string name)
+    internal async Task<Guid> SeedProductAsync(Guid storeId, Guid categoryId, string name, decimal price = 9.99m)
     {
         Guid id = Guid.Empty;
 
         await SeedAsync(context =>
         {
             var product = ProductEntity.Create(
-                storeId, categoryId, name, "Seeded product", 9.99m, null, _clock);
+                storeId, categoryId, name, "Seeded product", price, null, _clock);
 
             id = product.Id;
             context.Products.Add(product);

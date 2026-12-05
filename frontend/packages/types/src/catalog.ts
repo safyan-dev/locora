@@ -46,6 +46,9 @@ export interface ProductSearchParams {
   categoryId?: string
   isAvailable?: boolean
   search?: string
+  minPrice?: number
+  maxPrice?: number
+  sort?: string
   page?: number
   pageSize?: number
 }

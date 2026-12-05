@@ -277,6 +277,10 @@ http://localhost:15672. PostgreSQL is published on 5434 to avoid a local instanc
 The seed tool fills the databases with a realistic development dataset using
 [Bogus](https://github.com/bchavez/Bogus) — merchants across all three types, stores, categories,
 catalogue products and a week of orders in every state, plus couriers and deliveries.
+Customer-visible copy (merchant names, descriptions, addresses, product blurbs) is curated in
+`tools/Locora.Seed/Content.cs`, the randomizer seed is pinned, and product photography is
+self-hosted: `scripts/vendor-seed-images.sh` downloads the curated set into both apps'
+`public/img/seed/`, and the seed references those local paths. `--reset` is the reset for any
 
 ```bash
 cd backend

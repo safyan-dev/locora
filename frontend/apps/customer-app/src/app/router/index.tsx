@@ -12,8 +12,7 @@ import { OrderDetailPage } from '@/features/orders/pages/OrderDetailPage'
 import { MerchantDetailPage } from '@/features/merchants/pages/MerchantDetailPage'
 import { MerchantsPage } from '@/features/merchants/pages/MerchantsPage'
 import { MarketplaceHomePage } from '@/features/marketplace/pages/MarketplaceHomePage'
-import { RestaurantsPage } from '@/features/marketplace/pages/RestaurantsPage'
-import { ProductVerticalPage } from '@/features/marketplace/pages/ProductVerticalPage'
+import { VerticalPage } from '@/features/marketplace/pages/VerticalPage'
 import { SearchPage } from '@/features/marketplace/pages/SearchPage'
 import { MerchantType } from '@locora/types'
 import { routes } from './routes'
@@ -25,9 +24,9 @@ export const router = createBrowserRouter([
     element: <CustomerLayout />,
     children: [
       { index: true, element: <MarketplaceHomePage /> },
-      { path: routes.restaurants, element: <RestaurantsPage /> },
-      { path: routes.grocery, element: <ProductVerticalPage vertical={MerchantType.Grocery} /> },
-      { path: routes.pharmacy, element: <ProductVerticalPage vertical={MerchantType.Pharmacy} /> },
+      { path: routes.restaurants, element: <VerticalPage vertical={MerchantType.Restaurant} /> },
+      { path: routes.grocery, element: <VerticalPage vertical={MerchantType.Grocery} /> },
+      { path: routes.pharmacy, element: <VerticalPage vertical={MerchantType.Pharmacy} /> },
       { path: routes.search, element: <SearchPage /> },
       { path: routes.merchants, element: <MerchantsPage /> },
       { path: routes.merchant, element: <MerchantDetailPage /> },

@@ -64,7 +64,7 @@ export interface GuestProduct {
   price: number
 }
 
-export function addGuestItem(productId: string, product: GuestProduct): Cart {
+export function addGuestItem(productId: string, product: GuestProduct, quantity = 1): Cart {
   const state = read()
 
   if (state && state.storeId !== product.storeId) {
@@ -77,14 +77,15 @@ export function addGuestItem(productId: string, product: GuestProduct): Cart {
   const existing = next.items.find((item) => item.productId === productId)
 
   if (existing) {
-    existing.quantity += 1
+    // Same accumulate semantics as the server cart, so guest and signed-in behaviour match.
+    existing.quantity += quantity
   } else {
     next.items.push({
       id: crypto.randomUUID(),
       productId,
       productName: product.name,
       unitPrice: product.price,
-      quantity: 1,
+      quantity,
     })
   }
 

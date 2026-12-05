@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { CheckCircle2, Repeat } from 'lucide-react'
 import { toast } from 'sonner'
 import { errorMessage } from '@locora/api-client'
 import { formatCurrency, formatDateTime } from '@locora/utils'
@@ -15,16 +15,20 @@ import {
   PageHeader,
   Skeleton,
 } from '@locora/ui'
-import { useCancelOrder, useOrder } from '../hooks/useOrders'
+import { useAddCartItem, useCancelOrder, useOrder } from '../hooks/useOrders'
 import { useOrderDelivery } from '../hooks/useOrderDelivery'
 import { OrderTrackingTimeline } from '../components/OrderTrackingTimeline'
+import { routes } from '@/app/router/routes'
 
 export function OrderDetailPage() {
   const { orderId = '' } = useParams()
   const order = useOrder(orderId)
   const delivery = useOrderDelivery(orderId)
   const cancel = useCancelOrder()
+  const addToCart = useAddCartItem()
+  const navigate = useNavigate()
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [reordering, setReordering] = useState(false)
   const location = useLocation()
   const justPlaced = (location.state as { justPlaced?: boolean } | null)?.justPlaced === true
 
@@ -43,6 +47,28 @@ export function OrderDetailPage() {
   const data = order.data
   const cancellable = data.status === OrderStatus.Pending || data.status === OrderStatus.Confirmed
 
+  // Reorder pushes the order's lines back into the cart one at a time — sequential, so each
+  // optimistic cache update builds on the previous one instead of racing it.
+  const reorder = async () => {
+    setReordering(true)
+
+    try {
+      for (const item of data.items) {
+        await addToCart.mutateAsync({
+          request: { productId: item.productId, quantity: item.quantity },
+          product: { storeId: data.storeId, name: item.productName, price: item.unitPrice },
+        })
+      }
+
+      toast.success('Items added back to your cart')
+      void navigate(routes.cart)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setReordering(false)
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -56,6 +82,17 @@ export function OrderDetailPage() {
         actions={
           <>
             <OrderStatusBadge status={data.status} />
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={reordering}
+              onClick={() => void reorder()}
+            >
+              <Repeat className="size-4" aria-hidden />
+              {reordering ? 'Adding…' : 'Order again'}
+            </Button>
+
             {cancellable ? (
               <ConfirmDialog
                 trigger={
@@ -166,11 +203,7 @@ export function OrderDetailPage() {
                   <p className="text-sm text-muted-foreground">
                     Tracking is unavailable right now.
                   </p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void delivery.refetch()}
-                  >
+                  <Button size="sm" variant="outline" onClick={() => void delivery.refetch()}>
                     Retry
                   </Button>
                 </div>
@@ -222,4 +255,3 @@ export function OrderDetailPage() {
     </>
   )
 }
-

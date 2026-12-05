@@ -11,7 +11,6 @@ import {
   ErrorState,
   OpenStatusBadge,
   Pagination,
-  SearchInput,
   Skeleton,
   Thumbnail,
   Tabs,
@@ -24,32 +23,28 @@ import { useCategories, useProductSearch, useStoreProducts } from '../hooks/useC
 import { useStore } from '@/features/merchants/hooks/useMerchants'
 import { useMerchant } from '@/features/merchants/hooks/useMerchants'
 import { Breadcrumbs } from '@/features/marketplace/components/Chrome'
+import { DebouncedSearchInput } from '@/features/marketplace/components/DebouncedSearchInput'
+import { FilterBar } from '@/features/marketplace/components/FilterBar'
+import { defaultFilters, type ProductFilters } from '@/features/marketplace/components/filters'
 import { useAddCartItem, useCart } from '@/features/orders/hooks/useOrders'
 import { rememberMerchant } from '@/lib/recentlyViewed'
 import { routes } from '@/app/router/routes'
-
-/** Delays a changing value so typing does not fire a request per keystroke. */
-function useDebouncedValue<T>(value: T, delayMs = 300): T {
-  const [debounced, setDebounced] = useState(value)
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs)
-    return () => clearTimeout(timer)
-  }, [value, delayMs])
-
-  return debounced
-}
 
 export function StoreCatalogPage() {
   const { storeId = '' } = useParams()
   const [page, setPage] = useState(1)
   const [activeCategory, setActiveCategoryRaw] = useState('all')
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search)
+  const [filters, setFilters] = useState<ProductFilters>({ ...defaultFilters })
 
   // Reset paging whenever a filter changes.
   const changeCategory = (value: string) => {
     setActiveCategoryRaw(value)
+    setPage(1)
+  }
+
+  const changeFilters = (next: ProductFilters) => {
+    setFilters(next)
     setPage(1)
   }
 
@@ -66,9 +61,15 @@ export function StoreCatalogPage() {
 
   const categories = useCategories(storeId)
   const categoryFilter = activeCategory === 'all' ? {} : { categoryId: activeCategory }
-  const searching = debouncedSearch.trim().length > 0
-  const products = useStoreProducts(storeId, { page, ...categoryFilter })
-  const searchResults = useProductSearch(storeId, debouncedSearch.trim(), page)
+  const searching = search.trim().length > 0
+  const priceAndSort = {
+    ...(filters.sort !== 'default' ? { sort: filters.sort } : {}),
+    ...(filters.availableOnly ? { isAvailable: true } : {}),
+    ...(filters.minPrice !== null ? { minPrice: filters.minPrice } : {}),
+    ...(filters.maxPrice !== null ? { maxPrice: filters.maxPrice } : {}),
+  }
+  const products = useStoreProducts(storeId, { page, ...categoryFilter, ...priceAndSort })
+  const searchResults = useProductSearch(storeId, search.trim(), page, priceAndSort)
 
   const activeQuery = searching ? searchResults : products
 
@@ -157,23 +158,25 @@ export function StoreCatalogPage() {
         </p>
       ) : null}
 
-      {/* Search and the category strip share the full content width so the tools align. */}
+      {/* Search, filters, and the category strip share the full content width so the tools align. */}
       <div className="space-y-3">
-        <SearchInput
+        <DebouncedSearchInput
           value={search}
-          onValueChange={(value) => {
+          onCommit={(value) => {
             setSearch(value)
             setPage(1)
           }}
           placeholder="Search this store's products…"
-          aria-label="Search products"
+          ariaLabel="Search products"
           className="sm:max-w-none"
         />
+
+        <FilterBar value={filters} onChange={changeFilters} />
 
         {searching ? (
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {activeQuery.data
-              ? `${activeQuery.data.totalCount} result${activeQuery.data.totalCount === 1 ? '' : 's'} for “${debouncedSearch.trim()}”`
+              ? `${activeQuery.data.totalCount} result${activeQuery.data.totalCount === 1 ? '' : 's'} for “${search.trim()}”`
               : 'Searching…'}
           </p>
         ) : categories.isLoading ? (
@@ -222,9 +225,7 @@ function ProductResults({
   query: {
     isLoading: boolean
     error: unknown
-    data:
-      | { items: Product[]; totalPages: number; page: number; totalCount: number }
-      | undefined
+    data: { items: Product[]; totalPages: number; page: number; totalCount: number } | undefined
   }
   searching: boolean
   onRetry: () => void
@@ -363,4 +364,3 @@ function StoreSkeleton() {
     </div>
   )
 }
-

@@ -7,6 +7,7 @@ interface SearchInputProps {
   onValueChange: (value: string) => void
   placeholder?: string | undefined
   className?: string | undefined
+  autoFocus?: boolean | undefined
 }
 
 export function SearchInput({
@@ -14,6 +15,7 @@ export function SearchInput({
   onValueChange,
   placeholder = 'Search…',
   className,
+  autoFocus = false,
 }: SearchInputProps) {
   return (
     <div className={cn('relative w-full sm:max-w-xs', className)}>
@@ -24,6 +26,7 @@ export function SearchInput({
         placeholder={placeholder}
         className="pl-9 pr-9"
         aria-label={placeholder}
+        autoFocus={autoFocus}
       />
       {value ? (
         <button

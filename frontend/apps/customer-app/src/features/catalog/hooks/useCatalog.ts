@@ -1,6 +1,11 @@
 import { useMemo } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { fetchCategories, fetchProduct, fetchStoreProducts, searchProducts } from '../api/catalog.api'
+import {
+  fetchCategories,
+  fetchProduct,
+  fetchStoreProducts,
+  searchProducts,
+} from '../api/catalog.api'
 
 export const catalogKeys = {
   categories: (storeId: string) => ['catalog', 'categories', storeId] as const,
@@ -9,8 +14,21 @@ export const catalogKeys = {
     page: number,
     categoryId?: string,
     isAvailable?: boolean,
+    sort?: string,
+    minPrice?: number | null,
+    maxPrice?: number | null,
   ) =>
-    ['catalog', 'products', storeId, page, categoryId ?? 'all', isAvailable ?? 'any'] as const,
+    [
+      'catalog',
+      'products',
+      storeId,
+      page,
+      categoryId ?? 'all',
+      isAvailable ?? 'any',
+      sort ?? 'default',
+      minPrice ?? null,
+      maxPrice ?? null,
+    ] as const,
   search: (storeId: string | undefined, search: string, page: number) =>
     ['catalog', 'search', storeId ?? 'all', search, page] as const,
   product: (productId: string) => ['catalog', 'product', productId] as const,
@@ -31,10 +49,21 @@ export function useStoreProducts(
     pageSize?: number
     categoryId?: string
     isAvailable?: boolean
+    sort?: string
+    minPrice?: number | null
+    maxPrice?: number | null
   } = {},
 ) {
   return useQuery({
-    queryKey: catalogKeys.products(storeId, params.page ?? 1, params.categoryId, params.isAvailable),
+    queryKey: catalogKeys.products(
+      storeId,
+      params.page ?? 1,
+      params.categoryId,
+      params.isAvailable,
+      params.sort,
+      params.minPrice ?? null,
+      params.maxPrice ?? null,
+    ),
     queryFn: () => fetchStoreProducts(storeId, params),
     enabled: Boolean(storeId),
     // Keep the previous page/filter on screen while the next one loads, so grids never
@@ -44,10 +73,43 @@ export function useStoreProducts(
 }
 
 /** Global product search; pass a storeId to scope it to one store. */
-export function useProductSearch(storeId: string | undefined, search: string, page = 1) {
+export function useProductSearch(
+  storeId: string | undefined,
+  search: string,
+  page = 1,
+  filters: {
+    sort?: string
+    isAvailable?: boolean
+    minPrice?: number | null
+    maxPrice?: number | null
+  } = {},
+) {
   return useQuery({
-    queryKey: catalogKeys.search(storeId, search, page),
-    queryFn: () => searchProducts(storeId ? { storeId, search, page } : { search, page }),
+    queryKey: [
+      'catalog',
+      'search',
+      storeId ?? 'all',
+      search,
+      page,
+      filters.sort ?? 'default',
+      filters.isAvailable ?? 'any',
+      filters.minPrice ?? null,
+      filters.maxPrice ?? null,
+    ] as const,
+    queryFn: () =>
+      searchProducts({
+        ...(storeId ? { storeId } : {}),
+        search,
+        page,
+        ...(filters.sort && filters.sort !== 'default' ? { sort: filters.sort } : {}),
+        ...(filters.isAvailable ? { isAvailable: true } : {}),
+        ...(filters.minPrice !== null && filters.minPrice !== undefined
+          ? { minPrice: filters.minPrice }
+          : {}),
+        ...(filters.maxPrice !== null && filters.maxPrice !== undefined
+          ? { maxPrice: filters.maxPrice }
+          : {}),
+      }),
     enabled: search.trim().length > 0,
     placeholderData: keepPreviousData,
   })

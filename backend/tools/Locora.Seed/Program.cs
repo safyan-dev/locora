@@ -74,13 +74,13 @@ internal static class Program
             {
                 var catalogStore = new OwnedStore(store.Id, merchant.OwnerId);
                 catalogStore.UpdateOpenStatus(store.IsOpen);
-                catalogStore.UpdateMerchantStatus((Locora.Catalog.Domain.Entities.OwnedMerchantStatus)merchant.Status);
+                catalogStore.UpdateMerchantStatus((OwnedMerchantStatus)merchant.Status);
                 catalogDb.Set<OwnedStore>().Add(catalogStore);
 
-                var orderStore = new Locora.Order.Domain.Entities.OwnedStore(store.Id, merchant.OwnerId);
+                var orderStore = new Order.Domain.Entities.OwnedStore(store.Id, merchant.OwnerId);
                 orderStore.UpdateOpenStatus(store.IsOpen);
-                orderStore.UpdateMerchantStatus((Locora.Order.Domain.Entities.OwnedMerchantStatus)merchant.Status);
-                orderDb.Set<Locora.Order.Domain.Entities.OwnedStore>().Add(orderStore);
+                orderStore.UpdateMerchantStatus((Order.Domain.Entities.OwnedMerchantStatus)merchant.Status);
+                orderDb.Set<Order.Domain.Entities.OwnedStore>().Add(orderStore);
             }
         }
 
@@ -99,8 +99,8 @@ internal static class Program
         // Order prices from its own catalogue projection, normally event-fed.
         foreach (Product product in dataset.Products)
         {
-            orderDb.Set<Locora.Order.Domain.Entities.CatalogProduct>().Add(
-                new Locora.Order.Domain.Entities.CatalogProduct(
+            orderDb.Set<Order.Domain.Entities.CatalogProduct>().Add(
+                new Order.Domain.Entities.CatalogProduct(
                     product.Id, product.StoreId, product.Name, product.Price, product.IsAvailable, product.CreatedAt));
         }
 
@@ -109,8 +109,8 @@ internal static class Program
             orderDb.Orders.Add(order);
 
             // Delivery reads are scoped through this projection, normally event-fed.
-            deliveryDb.Set<Locora.Delivery.Domain.Entities.OwnedOrder>().Add(
-                new Locora.Delivery.Domain.Entities.OwnedOrder(order.Id, order.CustomerId));
+            deliveryDb.Set<Delivery.Domain.Entities.OwnedOrder>().Add(
+                new Delivery.Domain.Entities.OwnedOrder(order.Id, order.CustomerId));
 
             if (delivery is not null)
             {

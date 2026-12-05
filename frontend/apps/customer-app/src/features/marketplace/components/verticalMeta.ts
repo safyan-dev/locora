@@ -28,3 +28,8 @@ export const verticals: Record<VerticalMeta['slug'], VerticalMeta> = {
   },
 }
 
+export function verticalFor(type: MerchantType): VerticalMeta {
+  const entry = Object.values(verticals).find((meta) => meta.type === type)
+
+  return entry ?? verticals.restaurants
+}

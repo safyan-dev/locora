@@ -49,8 +49,11 @@ public sealed class DeleteCategoryCommandHandler(
                 "A suspended merchant cannot manage this store's catalog.");
         }
 
-        (IReadOnlyList<ProductDto> items, _) =
-            await products.SearchAsync(category.StoreId, category.Id, null, null, 1, 1, cancellationToken);
+        (IReadOnlyList<ProductDto> items, _) = await products.SearchAsync(
+            new ProductFilter(category.StoreId, category.Id, null, null, null, null, null),
+            1,
+            1,
+            cancellationToken);
 
         if (items.Count > 0)
         {

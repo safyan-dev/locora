@@ -1,14 +1,25 @@
 import { useState } from 'react'
-import { ArrowRight, Clock3, PackageSearch, Pill, ShoppingBasket, Store as StoreIcon, UtensilsCrossed } from 'lucide-react'
+import {
+  ArrowRight,
+  Clock3,
+  PackageSearch,
+  Pill,
+  ShoppingBasket,
+  Sparkles,
+  Store as StoreIcon,
+  UtensilsCrossed,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '@locora/api-client'
 import { MerchantType, merchantTypeLabels, type Merchant } from '@locora/types'
-import { EmptyState, ErrorState, Skeleton } from '@locora/ui'
+import { Button, EmptyState, ErrorState, Skeleton, Thumbnail } from '@locora/ui'
+import { routes } from '@/app/router/routes'
 import { useOpenStore, useSellerDirectory } from '../hooks/useSellers'
 import { useVerticalProducts, type VerticalProduct } from '../hooks/useVerticalProducts'
 import { useAddCartItem } from '@/features/orders/hooks/useOrders'
 import { useRecentlyViewed } from '@/lib/useRecentlyViewed'
 import { MarketplaceProductCard } from '../components/MarketplaceProductCard'
+import { ProductRail } from '../components/ProductRail'
 import { MerchantTile } from '../components/MerchantTile'
 import { toast } from 'sonner'
 
@@ -92,6 +103,49 @@ export function MarketplaceHomePage() {
 
   return (
     <div className="space-y-10">
+      {/* Hero: one headline, one primary path. Depth lives in the sections below, so the
+          first screen stays scannable and the page paints without waiting on any query. */}
+      <section
+        aria-label="Discover local commerce"
+        className="overflow-hidden rounded-card border border-border bg-gradient-to-br from-primary/12 via-card to-card"
+      >
+        <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_minmax(0,26rem)]">
+          <div className="space-y-4">
+            <p className="text-2xs font-semibold uppercase tracking-wider text-primary">
+              Local commerce, delivered
+            </p>
+            <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+              Everything your neighbourhood sells, brought to your door.
+            </h1>
+            <p className="max-w-prose text-sm text-muted-foreground sm:text-base">
+              Kitchens, grocers and pharmacies on one marketplace — fill a single cart, check out in
+              seconds and watch the courier make their way to you.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Button size="lg" asChild>
+                <Link to={routes.restaurants}>
+                  <UtensilsCrossed className="size-4" aria-hidden />
+                  Browse restaurants
+                </Link>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <Link to={routes.merchants}>
+                  <StoreIcon className="size-4" aria-hidden />
+                  All sellers
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          <Thumbnail
+            src="/img/seed/grocery-cover-1.jpg"
+            alt="Fresh produce at a local market"
+            decorative
+            className="hidden h-56 w-full rounded-card border border-border/60 lg:block"
+          />
+        </div>
+      </section>
+
       {/* Verticals are the primary navigation of a marketplace. */}
       <section aria-label="Shop by vertical">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -125,7 +179,7 @@ export function MarketplaceHomePage() {
           description="Popular dishes from kitchens near you."
           action={
             <Link to="/restaurants" className="text-sm font-medium text-primary hover:underline">
-              See all <span aria-hidden>→</span>
+              All restaurants <span aria-hidden>→</span>
             </Link>
           }
         />
@@ -154,6 +208,19 @@ export function MarketplaceHomePage() {
         )}
       </section>
 
+      <ProductRail
+        id="new-this-week"
+        title="New this week"
+        description="Fresh additions to local menus."
+        icon={<Sparkles className="size-4 text-muted-foreground" aria-hidden />}
+        products={[...featured.products]
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 5)}
+        addingId={addingId}
+        onAdd={add}
+        isLoading={featured.isLoading}
+      />
+
       {popularCategories.length > 0 ? (
         <section aria-labelledby="popular-categories" className="space-y-4">
           <SectionHeading id="popular-categories" title="Popular categories" />
@@ -161,7 +228,7 @@ export function MarketplaceHomePage() {
             {popularCategories.map(({ id, name }) => (
               <Link
                 key={id}
-                to={`/search?category=${id}`}
+                to={`/search?category=${id}&label=${encodeURIComponent(name)}`}
                 className="rounded-pill border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
               >
                 {name}
@@ -177,8 +244,11 @@ export function MarketplaceHomePage() {
           title="Featured stores"
           description="Sellers open for orders right now."
           action={
-            <Link to="/restaurants" className="text-sm font-medium text-primary hover:underline">
-              See all <span aria-hidden>→</span>
+            <Link
+              to={routes.merchants}
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              All sellers <span aria-hidden>→</span>
             </Link>
           }
         />
